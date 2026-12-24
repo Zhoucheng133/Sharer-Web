@@ -1,97 +1,109 @@
-<template>
-  <div :class=" preview().exit ? 'preview_bg_hide' : 'preview_bg'">
-    <div class="preview_title_bar">
-      <div class="preview_title">{{ preview().previewFile }}</div>
-      <div class="preview_tools">
-        <Button :label="t('download')" size="small" style="margin-right: 10px;" @click="preview().download" />
-        <Button icon="pi pi-times" variant="text" rounded aria-label="Filter" size="small" @click="preview().closePreview" />
-      </div>
-    </div>
-    <div class="preview_content">
-      <div class="preview_media" v-if="preview().previewType==Types.Video">
-        <video ref="playerContainer" controls playsinline>
-          <source :src="preview().previewUrl" />
-        </video>
-      </div>
-      <div class="preview_image" v-else-if="preview().previewType==Types.Image">
-        <img :src="preview().previewUrl" alt="" class="preview_image">
-      </div>
-      <div class="preview_audio" v-else-if="preview().previewType==Types.Audio">
-        <audio ref="playerContainer" controls playsinline>
-          <source :src="preview().previewUrl" />
-        </audio>
-      </div>
-      <div v-else-if="preview().previewType==Types.Pdf">
-        <iframe class="preview_pdf" :src="preview().previewUrl" frameborder="0"></iframe>
-      </div>
-      <div class="preview_other" v-else>
-        <img :src="getAsset({
-          name: preview().previewFile,
-          size: 0,
-          isDir: false,
-          selected: false,
-        })" alt="" style="height: 100px;" />
-      </div>
-    </div>
-    <div></div>
-  </div>
-</template>
-
-<script lang="ts" setup>
-import "../styles/preview.css";
-import Plyr from "plyr";
-import 'plyr/dist/plyr.css';
-import { onMounted, ref } from "vue";
-import preview from "../hooks/preview";
-import { getAsset, Types } from "../hooks/static";
-import { Button } from "primevue";
-import { useI18n } from 'vue-i18n';
-const { t } = useI18n();
-const playerContainer=ref(null);
-
-window.addEventListener("keydown", (e)=>{
-  if(e.key=='Escape'){
-    preview().closePreview();
+<script setup lang="ts">
+import { ref, computed, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { fileURL } from '../api'
+import { kind, type FileItem } from '../files'
+import FileIcon from './FileIcon.vue'
+import PdfPage from './PdfPage.vue'
+const Media = defineAsyncComponent(() => import('./Media.vue'))
+const props = defineProps<{ item: FileItem; path: string; small?: boolean }>()
+const { t } = useI18n()
+const type = computed(() => kind(props.item))
+const visible = ref(!props.small),
+  failed = ref(false),
+  content = ref(''),
+  duration = ref('')
+const src = computed(() => fileURL(props.small && type.value === 'image' ? 'preview' : 'raw', props.path))
+const frame = ref<HTMLElement>()
+const abort = new AbortController()
+let observer: IntersectionObserver | undefined
+const limit = props.small ? 1024 : 1024 * 1024
+async function load() {
+  visible.value = true
+  if (!props.item.isDir && !props.item.size) {
+    failed.value = true
+    return
   }
+  if ((type.value === 'text' || type.value === 'code') && props.item.size) {
+    try {
+      const res = await fetch(src.value, {
+        signal: abort.signal,
+        headers: { Range: 'bytes=0-' + (limit - 1) },
+      })
+      if (!res.ok) throw new Error()
+      content.value = await res.text()
+    } catch {
+      failed.value = true
+    }
+  }
+}
+function metadata(e: Event) {
+  const time = (e.target as HTMLMediaElement).duration
+  if (Number.isFinite(time))
+    duration.value = Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0')
+}
+onMounted(() => {
+  if (!props.small || !window.IntersectionObserver) {
+    void load()
+    return
+  }
+  observer = new IntersectionObserver(
+    ([entry]) => {
+      const heavy = ['audio', 'video', 'pdf'].includes(type.value)
+      if (entry.isIntersecting) {
+        if (!heavy) observer?.disconnect()
+        void load()
+      } else if (heavy) visible.value = false
+    },
+    { rootMargin: '100px' },
+  )
+  observer.observe(frame.value!)
 })
-
-onMounted(()=>{
-  if((preview().previewType==Types.Video || preview().previewType==Types.Audio) && playerContainer.value){
-    new Plyr(playerContainer.value, {
-      i18n: {
-        restart: '重新开始',
-        rewind: '倒退 {seektime} 秒',
-        play: '播放',
-        pause: '暂停',
-        fastForward: '快进 {seektime} 秒',
-        mute: '静音',
-        unmute: '取消静音',
-        volume: '音量',
-        settings: '设置',
-        captions: '字幕',
-        disabled: '已禁用',
-        enabled: '已启用',
-        loop: '循环播放',
-        speed: '播放速度',
-        normal: '正常',
-        quality: '质量',
-        download: '下载',
-        fullscreen: '全屏',
-        exitFullscreen: '退出全屏',
-      },
-      controls: [
-        'play',
-        'progress',
-        'current-time',
-        'mute',
-        'volume',
-        'settings',
-        'fullscreen',
-      ],
-    });
-    return {
-      playerContainer,
-    };
-  }
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  abort.abort()
 })
 </script>
+<template>
+  <div ref="frame" :class="small ? 'thumb' : 'viewer'">
+    <template v-if="visible && !failed">
+      <img
+        v-if="type === 'image'"
+        :src="src"
+        :alt="item.name"
+        :loading="small ? 'lazy' : 'eager'"
+        decoding="async"
+        @error="failed = true"
+      />
+      <PdfPage v-else-if="type === 'pdf'" :src="src" :small="small" @error="failed = true" />
+      <template v-else-if="type === 'video' || type === 'audio'">
+        <FileIcon v-if="type === 'audio'" :type="type" />
+        <template v-if="small">
+          <component
+            :is="type"
+            muted
+            playsinline
+            preload="metadata"
+            :src="src + (type === 'video' ? '#t=0.1' : '')"
+            @loadedmetadata="metadata"
+            @error="failed = true"
+          />
+          <span v-if="duration" class="duration">{{ duration }}</span>
+        </template>
+        <Media v-else :src="src" :audio="type === 'audio'" />
+      </template>
+      <pre
+        v-else-if="
+          type === 'text' || type === 'code'
+        ">{{content}}<small v-if="!small&&item.size>limit">{{t('truncated')}}</small></pre>
+      <template v-else>
+        <FileIcon :type="type" />
+        <span v-if="!small">{{ t('noPreview') }}</span>
+      </template>
+    </template>
+    <template v-else>
+      <FileIcon :type="type" />
+      <span v-if="!small">{{ t('noPreview') }}</span>
+    </template>
+  </div>
+</template>

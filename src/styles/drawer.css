@@ -1,8 +1,0 @@
-.drawer_item{
-  display: grid;
-  grid-template-columns: 40px auto;
-  height: 50px;
-  align-items: center;
-  font-weight: bold;
-  background-color: var(--p-drawer-background);
-}

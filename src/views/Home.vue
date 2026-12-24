@@ -1,436 +1,579 @@
-<template>
-  <Drag class="drag_view" v-if="isDragging" />
-  <div v-if="selectionBox.active" class="selection_box"
-       :style="{ left: selectionBox.x + 'px', top: selectionBox.y + 'px', width: selectionBox.w + 'px', height: selectionBox.h + 'px' }"></div>
-  <Toast />
-  <ConfirmPopup />
-  <div class="page">
-    <div class="fixed">
-      <div class="title_bar"></div>
-      <div class="path">
-        <div :class="store().path.length==0 ? 'path_label_end' : 'path_label'" @click="pathHandler()">Root</div>
-        <div class="path_item" v-for="(item, index) in store().path" :key="index">
-          <i class="pi pi-arrow-right" style="margin-left: 5px; margin-right: 5px; font-size: 12px; display: flex; align-items: center;"></i>
-          <div :class="index==store().path.length-1 ? 'path_label_end' : 'path_label'" @click="pathHandler(index)">{{ item }}</div>
-        </div>
-      </div>
-      <div class="tools">
-        <Button type="button" icon="pi pi-plus" @click="addButtons" aria-haspopup="true" aria-controls="overlay_menu" size="small" />
-        <Menu ref="add" id="overlay_menu" :model="addItems(fileUploader, dirUploader, t)" :popup="true" />
+<script setup lang="ts">
+import { computed, ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CloudUpload,
+  Copy,
+  Download,
+  Ellipsis,
+  Eye,
+  EyeOff,
+  FileUp,
+  FolderInput,
+  FolderOpen,
+  FolderPlus,
+  FolderUp,
+  Grid2X2,
+  HardDrive,
+  House,
+  List,
+  Pencil,
+  RefreshCw,
+  Trash2,
+  X,
+} from '@lucide/vue'
+import { type Session, can, download, request, message } from '../api'
+import { type Category, type FileItem, type SortKey, join, size, kind } from '../files'
+import { hidden, view } from '../preferences'
+import { useBrowser } from '../hooks/browser'
+import { useDrag } from '../hooks/drag'
+import { picked, useUploads } from '../hooks/uploads'
+import FileIcon from '../components/FileIcon.vue'
+import Choice from '../components/Choice.vue'
+import TopBar from '../components/TopBar.vue'
+import Preview from '../components/Preview.vue'
+import ContextMenu from '../components/ContextMenu.vue'
+import Popup from '../components/Popup.vue'
 
-        <Button class="toolbar_action" icon="pi pi-download" :label="t('download')" variant="text" size="small"
-                style="margin-left: 10px;" :title="t('download')" :aria-label="t('download')"
-                :disabled="selector().selectedFile.length==0" @click="downloadHandler()" />
-        <Button class="toolbar_action" icon="pi pi-trash" :label="t('delete')" variant="text" size="small" severity="danger"
-                style="margin-left: 5px;" :title="t('delete')" :aria-label="t('delete')"
-                :disabled="selector().selectedFile.length==0" @click="menuDelHandler($event, confirm, toast, t)"/>
-        <Button :label="t('copy')" variant="text" size="small" style="margin-left: 5px;" :disabled="selector().selectedFile.length==0" v-if="copyMove.copyMoveFiles==null" @click="copyMove.copyMoveSelector(selector().selectedFile, 'copy')"></Button>
-        <Button :label="t('move')" variant="text" size="small" style="margin-left: 5px;" :disabled="selector().selectedFile.length==0" v-if="copyMove.copyMoveFiles==null" @click="copyMove.copyMoveSelector(selector().selectedFile, 'move')"></Button>
-        <Button :label="t('copyHere')" variant="text" size="small" style="margin-left: 5px;" v-if="copyMove.copyMoveFiles?.type=='copy'" @click="copyMoveHandler(toast, t, 'copy')"></Button>
-        <Button :label="t('moveHere')" variant="text" size="small" style="margin-left: 5px;" v-if="copyMove.copyMoveFiles?.type=='move'" @click="copyMoveHandler(toast, t, 'move')"></Button>
-        <Button :label="t('cancel')" variant="text" size="small" style="margin-left: 5px;" v-if="copyMove.copyMoveFiles!=null" @click="copyMove.clearCopyMove()"></Button>
-        <Button icon="pi pi-refresh" variant="text" size="small" style="margin-left: 5px;" @click="refresh(toast, t)" class="refresh_button" />
-        <Button :icon="store().showHide ? 'pi pi-eye' : 'pi pi-eye-slash'" variant="text" size="small" style="margin-left: 5px;" @click="toggleHide" v-if="copyMove.copyMoveFiles==null" />
-        <Button :icon="store().viewMode === 'grid' ? 'pi pi-list' : 'pi pi-th-large'"
-                :title="store().viewMode === 'grid' ? t('listView') : t('gridView')"
-                :aria-label="store().viewMode === 'grid' ? t('listView') : t('gridView')"
-                variant="text" size="small" style="margin-left: 5px;" @click="toggleViewMode" />
-      </div>
-      <div class="header" v-if="store().viewMode === 'list'">
-        <div class="header_label" style="display: flex; justify-content: center;">
-          <Checkbox v-model="selector().selectAll" binary size="small" @change="selector().selectAllChange" :indeterminate="selector().indeterminate" />
-        </div>
-        <div></div>
-        <div class="header_label">{{ t('name') }}</div>
-        <div class="header_label">{{ t('size') }}</div>
-        <div></div>
-      </div>
-      <div class="grid_header" v-else>
-        <Checkbox v-model="selector().selectAll" binary size="small" @change="selector().selectAllChange" :indeterminate="selector().indeterminate" />
-        <span class="header_label">{{ t('selectAll') }}</span>
-      </div>
-    </div>
-    <div class="file_grid" v-if="store().viewMode === 'grid'">
-      <GridItem v-for="item in store().list" :key="store().pathResolve + item.name" :item="item" @contextmenu="showMenu($event, item)" />
-    </div>
-    <template v-else>
-      <Item v-for="(item, index) in store().list" :key="index" :item="item" @contextmenu="showMenu($event, item)" />
-    </template>
-    <ContextMenu ref="menu" :model="menuItems" />
-    <div style="height: 50px;"></div>
-  </div>
-  <Preview class="preview" v-if="preview().previewFile.length!=0"/>
-  <Mkdir />
-  <Rename />
-  <Delete />
-  <Drawer :visiable="drawer().showDrawer" />
-  <Progress class="progress_component" />
-  <input type="file" multiple style="display: none;" ref="fileUploader">
-  <input type="file" multiple webkitdirectory directory style="display: none;" ref="dirUploader">
-  <ContextMenu ref="pageMenu" :model="bodyMenuItems" />
-</template>
-
-<script lang="ts" setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
-import "../styles/home.css";
-import store, { type FileItem } from '../hooks/store';
-import { Button, Checkbox, ConfirmPopup, Toast, Menu, ContextMenu } from 'primevue';
-import selector from '../hooks/selector';
-import { pathHandler, downloadHandler, getList, menuDelHandler, addItems, refresh, uploadFiles, uploadFolder, toggleHide, toggleViewMode, clickHanlder, delHandler, renameHandler, readAllFilesFromDirectory, readFile, mkdirHandler, copyMoveHandler } from '../hooks/handler';
-import Preview from '../components/Preview.vue';
-import preview from '../hooks/preview';
-import { useConfirm } from "primevue/useconfirm";
-import { useToast } from "primevue/usetoast";
-import Mkdir from '../components/dialogs/Mkdir.vue';
-import Drawer from '../components/Drawer.vue';
-import drawer from '../hooks/drawer';
-import Rename from '../components/dialogs/Rename.vue';
-import Delete from '../components/dialogs/Delete.vue';
-import Progress from '../components/Progress.vue';
-import Item from '../components/Item.vue';
-import GridItem from '../components/GridItem.vue';
-import Drag from '../components/Drag.vue';
-import copymove from '../hooks/copymove.ts';
-import { useI18n } from 'vue-i18n';
-
-const { t } = useI18n();
-
-const copyMove=copymove();
-
-
-const selectMenu=ref<FileItem>({
-  name: '',
-  size: 0,
-  isDir: false,
-  selected: false
-});
-
-const bodyMenuItems=computed(()=>{
-  const items: any[] = [
-    {
-      label: t('refresh'),
-      icon: 'pi pi-refresh',
-      command: ()=>refresh(toast, t)
-    },
-    {
-      label: t('createFolder'),
-      icon: "pi pi-folder-plus",
-      command: ()=>{
-        mkdirHandler()
-      }
-    },
-    {
-      label: t('uploadFile'),
-      icon: 'pi pi-file-arrow-up',
-      command: ()=>{
-        fileUploader.value.click();
-      }
-    },
-    {
-      label: t('uploadFolder'),
-      icon: 'pi pi-upload',
-      command: ()=>{
-        dirUploader.value.click();
-      }
-    }
-  ]
-
-  if(copyMove.copyMoveFiles){
-    items.unshift({ separator: true })
-    if(copyMove.copyMoveFiles.type=='copy'){
-      items.unshift({
-        label: t('copyHere'),
-        icon: 'pi pi-copy',
-        command: ()=>copyMoveHandler(toast, t, 'copy')
-      })
-    }else{
-      items.unshift({
-        label: t('moveHere'),
-        icon: 'pi pi-folder',
-        command: ()=>copyMoveHandler(toast, t, 'move')
-      })
-    }
+defineProps<{ session: Session }>()
+defineEmits<{ logout: [] }>()
+const { t, locale } = useI18n()
+const browser = useBrowser()
+const {
+  parts,
+  path,
+  files,
+  filter,
+  query,
+  sort,
+  desc,
+  order,
+  loading,
+  error,
+  reset,
+  load,
+  selected,
+  names,
+  all,
+  box,
+  clear,
+  toggleAll,
+  toggle,
+  focus,
+  begin,
+} = browser
+const { jobs, pending, show, enqueue } = useUploads(() => load())
+const columns: SortKey[] = ['name', 'modTime', 'size']
+const date = computed(
+  () =>
+    new Intl.DateTimeFormat(locale.value, {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }),
+)
+const top = ref<InstanceType<typeof TopBar>>()
+const filePicker = ref<HTMLInputElement>(),
+  folderPicker = ref<HTMLInputElement>(),
+  area = ref<HTMLElement>()
+const preview = ref<FileItem>()
+const dialog = ref<'mkdir' | 'rename' | 'delete'>(),
+  input = ref(''),
+  busy = ref(false),
+  issue = ref('')
+const clipboard = ref<{ op: 'copy' | 'move'; from: string; files: string[] }>()
+const toast = ref('')
+let timer = 0
+function notify(key: string) {
+  clearTimeout(timer)
+  toast.value = t(key)
+  timer = window.setTimeout(() => (toast.value = ''), 3000)
+}
+watch([path, query, filter, view], () => area.value?.scrollTo(0, 0))
+watch(path, () =>
+  nextTick(() => {
+    const crumbs = document.querySelector('.crumbs')
+    if (crumbs) crumbs.scrollLeft = crumbs.scrollWidth
+  }),
+)
+function open(item: FileItem) {
+  if (item.isDir) void load([...parts.value, item.name])
+  else preview.value = item
+}
+function click(e: MouseEvent, item: FileItem) {
+  if (e.shiftKey || e.ctrlKey || e.metaKey) toggle(item.name, e)
+  else open(item)
+}
+function pick(e: Event) {
+  const target = e.target as HTMLInputElement
+  if (target.files) enqueue(picked(target.files), path.value)
+  target.value = ''
+}
+function prompt(op: 'mkdir' | 'rename' | 'delete') {
+  issue.value = ''
+  dialog.value = op
+  input.value = op === 'rename' ? names.value[0] : ''
+  nextTick(() => document.querySelector<HTMLInputElement>('dialog input')?.select())
+}
+async function perform(op: string, data: object) {
+  if (busy.value) return
+  busy.value = true
+  issue.value = ''
+  try {
+    await request(op, data)
+    clear()
+    dialog.value = undefined
+    if (op === 'copy' || op === 'move') clipboard.value = undefined
+    notify('success')
+    await load()
+  } catch (e) {
+    if (dialog.value) issue.value = message(e)
+    else notify(message(e))
+    await load()
+  } finally {
+    busy.value = false
   }
-
-  return items
-})
-
-const menuItems=ref([
-  {
-    label: t('open'), 
-    icon: selectMenu.value.isDir ? 'pi pi-folder-open' : 'pi pi-file',
-    command: ()=>clickHanlder(selectMenu.value)
-  },
-  {
-    label: t('rename'),
-    icon: 'pi pi-pen-to-square',
-    command: ()=>renameHandler(selectMenu.value)
-  },
-  {
-    label: t('download'),
-    icon: 'pi pi-download',
-    command: ()=>downloadHandler(selectMenu.value)
-  },
-  {
-    label: t('copy'),
-    icon: 'pi pi-copy',
-    command: ()=>{
-      selector().selectedFile=[selectMenu.value];
-      copyMove.copyMoveSelector(selector().selectedFile, 'copy');
-    }
-  },
-  {
-    label: t('move'),
-    icon: 'pi pi-folder',
-    command: ()=>{
-      selector().selectedFile=[selectMenu.value];
-      copyMove.copyMoveSelector(selector().selectedFile, 'move');
-    }
-  },
-  {
-    label: t('delete'),
-    icon: 'pi pi-trash',
-    command: ()=>delHandler(selectMenu.value)
-  },
+}
+function submit() {
+  const base = { path: path.value }
+  if (dialog.value === 'delete') return perform('del', { ...base, files: names.value })
+  if (!input.value.trim() || /[/\\]/.test(input.value) || ['.', '..'].includes(input.value)) {
+    issue.value = 'invalid'
+    return
+  }
+  if (dialog.value === 'mkdir') return perform('mkdir', { ...base, name: input.value })
+  return perform('rename', { ...base, newName: input.value, oldName: names.value[0] })
+}
+function paste() {
+  const data = clipboard.value
+  if (data) void perform(data.op, { from: data.from, files: data.files, to: path.value })
+}
+const actions = computed(() => [
+  { key: 'download', icon: Download },
+  ...(can('copy') ? [{ key: 'copy', icon: Copy }] : []),
+  ...(can('move') ? [{ key: 'move', icon: FolderInput }] : []),
+  ...(can('delete') ? [{ key: 'delete', icon: Trash2 }] : []),
 ])
-
-const showMenu=(event: any, item: FileItem)=>{
-  selectMenu.value=item;
-  menu.value.show(event);
-}
-
-const confirm = useConfirm();
-const toast = useToast();
-
-const menu = ref();
-const pageMenu=ref();
-const add=ref();
-function addButtons(event: any){
-  add.value.toggle(event);
-}
-
-const fileUploader=ref();
-const dirUploader=ref();
-
-const showBodyMenu=(event: any)=>{
-  event.preventDefault();
-  pageMenu.value.show(event);
-}
-
-onMounted(async ()=>{
-  window.addEventListener("mousedown", onListMouseDown);
-  document.body.addEventListener("contextmenu", showBodyMenu);
-  store().showHide=localStorage.getItem("showHide")=='true' ? true : false
-  if(fileUploader.value){
-    fileUploader.value.addEventListener('change', (event: any) => {
-      const target = event.currentTarget as HTMLInputElement;
-      if (target.files && target.files.length > 0) {
-        uploadFiles(target.files, toast, t,  target);
-      }
-    });
-  }
-  if(dirUploader.value){
-    dirUploader.value.addEventListener('change', (event: any)=>{
-      const target = event.currentTarget as HTMLInputElement; 
-      if(target.files && target.files.length>0){
-        uploadFolder(target.files, toast, t, target);
-      }
-      
-    })
-  }
-  getList();
-  window.addEventListener("mousemove", onBoxMouseMove);
-  window.addEventListener("mouseup", onBoxMouseUp);
-  window.addEventListener("dragenter", onDragEnter);
-  window.addEventListener("dragover", onDragOver);
-  window.addEventListener("dragleave", onDragLeave);
-  window.addEventListener("drop", onDrop);
+const uploadActions = [
+  { key: 'fileUpload', icon: FileUp },
+  { key: 'folderUpload', icon: FolderUp },
+]
+const context = ref<{ x: number; y: number; trigger?: HTMLElement; type: 'upload' | 'blank' | 'file' }>()
+const menuActions = computed(() => {
+  if (context.value?.type === 'upload') return uploadActions
+  if (context.value?.type === 'blank')
+    return [
+      ...(clipboard.value ? [{ key: clipboard.value.op + 'Here', icon: FolderInput }] : []),
+      { key: 'refresh', icon: RefreshCw },
+      ...(can('mkdir') ? [{ key: 'mkdir', icon: FolderPlus }] : []),
+      ...(can('upload') ? uploadActions : []),
+    ]
+  return [
+    ...(names.value.length === 1
+      ? [{ key: 'open', icon: FolderOpen }, ...(can('rename') ? [{ key: 'rename', icon: Pencil }] : [])]
+      : []),
+    ...actions.value,
+  ]
 })
+function menu(e: MouseEvent, item?: FileItem, upload = false) {
+  if (item) focus(item.name)
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const atButton = e.type === 'click'
+  const trigger = atButton ? (e.currentTarget as HTMLElement) : undefined
+  if (trigger && context.value?.trigger === trigger) {
+    context.value = undefined
+    return
+  }
+  context.value = {
+    trigger,
+    x: atButton ? rect.right - 182 : e.clientX,
+    y: atButton ? rect.bottom + 5 : e.clientY,
+    type: upload ? 'upload' : item ? 'file' : 'blank',
+  }
+}
+function action(key: string) {
+  context.value = undefined
+  switch (key) {
+    case 'open': {
+      const item = files.value.find((x) => selected.value.has(x.name))
+      if (item) open(item)
+      break
+    }
+    case 'fileUpload':
+      filePicker.value?.click()
+      break
+    case 'folderUpload':
+      folderPicker.value?.click()
+      break
+    case 'refresh':
+      void load()
+      break
+    case 'download':
+      download(path.value, names.value)
+      break
+    case 'delete':
+    case 'mkdir':
+    case 'rename':
+      prompt(key)
+      break
+    case 'copy':
+    case 'move':
+      clipboard.value = { op: key, from: path.value, files: names.value }
+      clear()
+      reset()
+      break
+    case 'copyHere':
+    case 'moveHere':
+      paste()
+  }
+}
 
-onUnmounted(()=>{
-  window.removeEventListener("mousedown", onListMouseDown);
-  window.removeEventListener("mousemove", onBoxMouseMove);
-  window.removeEventListener("mouseup", onBoxMouseUp);
+const { pressed, moving, target, external, start, end, over, drop, dropPath } = useDrag(
+  browser,
+  enqueue,
+  (data) => perform('move', data),
+  notify,
+)
+function keyboard(e: KeyboardEvent) {
+  if (dialog.value || preview.value || show.value) return
+  if (e.key === 'Escape') {
+    if (context.value) context.value = undefined
+    else if (top.value?.escape()) return
+    else if (names.value.length) clear()
+    else clipboard.value = undefined
+  }
+  if ((e.target as Element).closest('input:not([type=checkbox]),select')) return
+  if (e.key === '/') {
+    e.preventDefault()
+    top.value?.focus()
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'a') {
+    e.preventDefault()
+    if (!all.value) toggleAll()
+  }
+  if (e.key === 'Delete' && can('delete') && names.value.length) prompt('delete')
+}
+onMounted(() => {
+  void load()
+  window.addEventListener('keydown', keyboard)
 })
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', keyboard)
 
-const selectionBox = ref({
-  active: false,
-  startX: 0,
-  startY: 0,
-  x: 0,
-  y: 0,
-  w: 0,
-  h: 0,
-  additive: false,
-});
-
-const selectionBlockedSelector = [
-  '.file_item',
-  '.fixed',
-  '.p-dialog',
-  '.p-dialog-mask',
-  '.p-menu',
-  '.p-contextmenu',
-  '.p-drawer',
-  '.p-toast',
-  '.p-confirm-popup',
-  '.p-overlaypanel',
-  '.progress_component',
-  '.preview',
-  '.drag_view',
-  'button',
-  'input',
-  'a',
-].join(',');
-
-function onListMouseDown(e: MouseEvent) {
-  if (e.button !== 0) return;
-  // 滚动条区域不启动框选
-  if (e.clientX >= document.documentElement.clientWidth ||
-      e.clientY >= document.documentElement.clientHeight) return;
-
-  const target = e.target as HTMLElement;
-  if (target.closest(selectionBlockedSelector)) return;
-
-  const additive = e.ctrlKey || e.metaKey;
-  if (!additive) {
-    store().fileList.forEach(item => item.selected = false);
-    selector().selectedFile = [];
-    selector().selectAll = false;
-    selector().indeterminate = false;
-  }
-
-  selectionBox.value = {
-    active: true,
-    startX: e.clientX,
-    startY: e.clientY,
-    x: e.clientX,
-    y: e.clientY,
-    w: 0,
-    h: 0,
-    additive,
-  };
-  e.preventDefault();
-}
-
-function onBoxMouseMove(e: MouseEvent) {
-  const box = selectionBox.value;
-  if (!box.active) return;
-
-  box.x = Math.min(box.startX, e.clientX);
-  box.y = Math.min(box.startY, e.clientY);
-  box.w = Math.abs(e.clientX - box.startX);
-  box.h = Math.abs(e.clientY - box.startY);
-
-  const left = box.x;
-  const top = box.y;
-  const right = left + box.w;
-  const bottom = top + box.h;
-
-  document.querySelectorAll<HTMLElement>('.file_item').forEach(el => {
-    const rect = el.getBoundingClientRect();
-    const intersects = rect.left < right && rect.right > left && rect.top < bottom && rect.bottom > top;
-    const name = el.dataset.name;
-    if (!name) return;
-    const item = store().fileList.find(i => i.name === name);
-    if (!item) return;
-
-    if (intersects) {
-      if (!item.selected) {
-        item.selected = true;
-        selector().selectedFile.push(item);
-      }
-    } else if (!box.additive && item.selected) {
-      item.selected = false;
-      selector().selectedFile = selector().selectedFile.filter(f => f.name !== name);
-    }
-  });
-
-  const total = store().fileList.length;
-  const count = selector().selectedFile.length;
-  selector().selectAll = count === total;
-  selector().indeterminate = count > 0 && count < total;
-}
-
-function onBoxMouseUp() {
-  selectionBox.value.active = false;
-}
-
-const dragCounter = ref(0);
-const isDragging=ref(false);
-
-const isExternalDrag=(e: DragEvent)=>!!e.dataTransfer?.types.includes('Files');
-
-const onDragEnter=(e: DragEvent)=>{
-  if (!isExternalDrag(e)) return;
-  dragCounter.value++;
-  isDragging.value = true;
-  e.preventDefault();
-}
-
-const onDragOver=(e: DragEvent)=>{
-  if (!isExternalDrag(e)) return;
-  e.preventDefault();
-}
-
-const onDragLeave=(e: DragEvent)=>{
-  if (!isExternalDrag(e)) return;
-  dragCounter.value--;
-  if (dragCounter.value === 0) {
-    isDragging.value = false;
-  }
-}
-
-const onDrop = async (e: DragEvent) => {
-  if (!isExternalDrag(e)) return;
-  e.preventDefault();
-  dragCounter.value = 0;
-  isDragging.value = false;
-
-  if (!e.dataTransfer?.items || e.dataTransfer.items.length === 0) return;
-
-  const items = Array.from(e.dataTransfer.items);
-
-  const filePromises: Promise<File>[] = [];
-  const folderPromises: Promise<File[]>[] = [];
-
-  for (const item of items) {
-    const entry = (item as any).webkitGetAsEntry?.();
-    if (!entry) continue;
-
-    if (entry.isDirectory) {
-      folderPromises.push(readAllFilesFromDirectory(entry));
-    } else if (entry.isFile) {
-      filePromises.push(readFile(entry));
-    }
-  }
-
-  const fileResults = await Promise.all(filePromises);
-  const folderResults = await Promise.all(folderPromises);
-
-  const allFilesFromFolders = folderResults.flat();
-  const allFiles = [...fileResults, ...allFilesFromFolders];
-
-  if (allFiles.length > 0) {
-    const dataTransfer = new DataTransfer();
-    allFiles.forEach((file) => dataTransfer.items.add(file));
-
-    // 分别上传文件和目录
-    if (fileResults.length > 0) {
-      const fileDT = new DataTransfer();
-      fileResults.forEach((file) => fileDT.items.add(file));
-      await uploadFiles(fileDT.files, toast, t, null, false);
-    }
-
-    if (folderResults.length > 0) {
-      const folderDT = new DataTransfer();
-      allFilesFromFolders.forEach((file) => folderDT.items.add(file));
-      await uploadFolder(folderDT.files, toast, t, null, false);
-    }
-    toast.add({ severity: 'success', summary: t('uploadSuccess'), detail: t('uploadDone'), life: 2000 });
-  }
-};
-
-
-
+  clearTimeout(timer)
+})
 </script>
+
+<template>
+  <div
+    class="workspace"
+    @dragover.prevent="over($event)"
+    @drop.prevent="drop($event)"
+    @dragleave="!$event.relatedTarget && (external = false)"
+    @dragend="end"
+  >
+    <main @contextmenu.self.prevent="menu($event)">
+      <TopBar
+        ref="top"
+        v-model="query"
+        :session="session"
+        :running="pending.length > 0"
+        @home="load([])"
+        @uploads="show = true"
+        @logout="$emit('logout')"
+      />
+      <section class="content" @contextmenu.prevent="menu($event)">
+        <div class="title-row">
+          <Choice
+            class="title-choice"
+            :label="t('categories')"
+            :value="filter || 'all'"
+            :options="
+              Object.fromEntries(
+                ['all', 'image', 'video', 'audio', 'document', 'archive', 'other'].map((k) => [k, t(k)]),
+              )
+            "
+            @choose="filter = $event === 'all' ? null : ($event as Category)"
+          />
+          <span class="count">{{ t('items', { n: files.length }) }}</span>
+          <div class="spacer"></div>
+          <button
+            v-if="can('mkdir')"
+            class="btn create"
+            :title="t('mkdir')"
+            :aria-label="t('mkdir')"
+            @click="prompt('mkdir')"
+          >
+            <FolderPlus />
+            <span>{{ t('mkdir') }}</span>
+          </button>
+          <button v-if="can('upload')" class="btn primary" @click.stop="menu($event, undefined, true)">
+            <CloudUpload />
+            {{ t('upload') }}
+            <ChevronDown />
+          </button>
+          <span v-if="session.readOnly" class="access">{{ t('readonly') }}</span>
+        </div>
+        <div class="tools">
+          <div class="crumbs">
+            <template v-for="(part, index) in [t('root'), ...parts]" :key="index">
+              <ChevronRight v-if="index" />
+              <button
+                :class="{ destination: target === join(parts.slice(0, index)) }"
+                :title="part"
+                @click="load(parts.slice(0, index))"
+                @dragover.prevent.stop="over($event, join(parts.slice(0, index)))"
+                @drop.prevent.stop="drop($event, join(parts.slice(0, index)))"
+              >
+                <House v-if="!index" />
+                <span>{{ part }}</span>
+              </button>
+            </template>
+          </div>
+          <div class="spacer"></div>
+          <button class="icon" :title="t('refresh')" :aria-label="t('refresh')" @click="load()">
+            <RefreshCw :class="{ spin: loading }" />
+          </button>
+          <button
+            class="icon"
+            :title="t(hidden ? 'hide' : 'show')"
+            :aria-label="t(hidden ? 'hide' : 'show')"
+            :aria-pressed="hidden"
+            @click="hidden = !hidden"
+          >
+            <Eye v-if="hidden" />
+            <EyeOff v-else />
+          </button>
+          <div class="switch">
+            <button
+              class="icon"
+              :aria-label="t('list')"
+              :title="t('list')"
+              :aria-pressed="view === 'list'"
+              @click="view = 'list'"
+            >
+              <List />
+            </button>
+            <button
+              class="icon"
+              :aria-label="t('grid')"
+              :title="t('grid')"
+              :aria-pressed="view === 'grid'"
+              @click="view = 'grid'"
+            >
+              <Grid2X2 />
+            </button>
+          </div>
+        </div>
+
+        <section class="browser" ref="area" @mousedown="begin">
+          <div :class="['columns', view]">
+            <input
+              type="checkbox"
+              :aria-label="t('selectAll')"
+              :checked="all"
+              :indeterminate="!all && names.length > 0"
+              :disabled="!files.length"
+              @change="toggleAll"
+            />
+            <template v-if="view === 'list'">
+              <button v-for="key in columns" :key="key" @click="order(key)" :class="{ sorted: sort === key }">
+                {{ t(key) }}
+                <component v-if="sort === key" :is="desc ? ArrowDown : ArrowUp" />
+              </button>
+            </template>
+            <button v-else @click="toggleAll">{{ t('selectAll') }}</button>
+          </div>
+          <div v-if="error" class="state">
+            <HardDrive />
+            {{ t(error) }}
+            <button class="btn" @click="load()">{{ t('retry') }}</button>
+          </div>
+          <div v-else-if="!files.length" class="state">
+            <img v-if="!loading" src="/drop.svg" alt="" />
+            {{ t(loading ? 'loading' : query || filter ? 'noResults' : 'empty') }}
+            <button v-if="query || filter" class="link" @click="reset">{{ t('clear') }}</button>
+          </div>
+          <div v-else :class="['entries', view]" :key="view + path">
+            <article
+              v-for="item in files"
+              :key="item.name + ':' + item.modTime"
+              :data-name="item.name"
+              :class="[
+                'entry',
+                {
+                  chosen: selected.has(item.name),
+                  destination: target && target === dropPath(item),
+                  dragged: moving.includes(item.name),
+                },
+              ]"
+              :draggable="can('move')"
+              @mousedown.left="pressed = item.name"
+              @dragstart="start($event, item)"
+              @dragover.stop.prevent="over($event, dropPath(item))"
+              @drop.stop.prevent="drop($event, dropPath(item))"
+              @click="click($event, item)"
+              @contextmenu.stop.prevent="menu($event, item)"
+            >
+              <input
+                type="checkbox"
+                :aria-label="item.name"
+                :checked="selected.has(item.name)"
+                @click.stop="toggle(item.name, $event)"
+              />
+              <Preview v-if="view === 'grid'" :item="item" :path="join([...parts, item.name])" small />
+              <button class="filename" :title="item.name">
+                <FileIcon v-if="view === 'list'" :type="kind(item)" />
+                <span>{{ item.name }}</span>
+              </button>
+              <time>{{ date.format(item.modTime) }}</time>
+              <span class="size">
+                {{ item.isDir ? (view === 'grid' ? t('folder') : '—') : size(item.size) }}
+              </span>
+              <div class="row-actions">
+                <button
+                  class="icon quick"
+                  :title="t('download')"
+                  :aria-label="t('download')"
+                  @click.stop="download(path, [item.name])"
+                >
+                  <Download />
+                </button>
+                <button
+                  class="icon more"
+                  :title="t('menu')"
+                  :aria-label="t('menu')"
+                  @click.stop="menu($event, item)"
+                >
+                  <Ellipsis />
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <Transition name="slide">
+        <div class="selection" v-if="names.length">
+          <button class="icon" :aria-label="t('cancel')" @click="clear"><X /></button>
+          <strong>{{ t('selected', { n: names.length }) }}</strong>
+          <i class="divider"></i>
+          <button
+            v-for="a in actions"
+            :key="a.key"
+            :title="t(a.key)"
+            :aria-label="t(a.key)"
+            @click="action(a.key)"
+          >
+            <component :is="a.icon" />
+            <span>{{ t(a.key) }}</span>
+          </button>
+        </div>
+        <div class="selection" v-else-if="clipboard">
+          <span>{{ t('selected', { n: clipboard.files.length }) }}</span>
+          <span class="hint">{{ t('choose') }}</span>
+          <button class="btn primary" :disabled="busy || path === clipboard.from" @click="paste">
+            {{ t(clipboard.op + 'Here') }}
+          </button>
+          <button class="icon" :aria-label="t('cancel')" @click="clipboard = undefined"><X /></button>
+        </div>
+      </Transition>
+      <Transition name="overlay">
+        <ContextMenu
+          v-if="context"
+          :key="context.x + ',' + context.y + context.type"
+          :trigger="context.trigger"
+          :x="context.x"
+          :y="context.y"
+          :actions="menuActions"
+          :count="context.type === 'file' ? names.length : 0"
+          @close="context = undefined"
+          @choose="action"
+        />
+      </Transition>
+    </main>
+
+    <input hidden type="file" multiple ref="filePicker" @change="pick" />
+    <input hidden type="file" multiple webkitdirectory ref="folderPicker" @change="pick" />
+    <div v-if="external" class="dropzone">
+      <CloudUpload />
+      {{ t('drop') }}
+    </div>
+    <div v-if="box" class="box" :style="box"></div>
+    <Transition name="slide">
+      <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+    </Transition>
+
+    <Transition name="overlay">
+      <Popup v-if="preview" :title="preview.name" wide @close="preview = undefined">
+        <template #actions>
+          <button class="icon" :aria-label="t('download')" @click="download(path, [preview.name])">
+            <Download />
+          </button>
+        </template>
+        <Preview :item="preview" :path="join([...parts, preview.name])" />
+      </Popup>
+    </Transition>
+    <Transition name="overlay">
+      <Popup v-if="dialog" :title="t(dialog)" @close="!busy && (dialog = undefined)">
+        <form @submit.prevent="submit">
+          <p v-if="dialog === 'delete'">
+            {{
+              names.length === 1 ? t('deleteOne', { name: names[0] }) : t('deletePrompt', { n: names.length })
+            }}
+          </p>
+          <input
+            v-else
+            class="field"
+            required
+            autofocus
+            v-model="input"
+            :placeholder="t('name')"
+            :aria-label="t('name')"
+          />
+          <p v-if="issue" class="error">{{ t(issue) }}</p>
+          <footer>
+            <button type="button" class="btn" :disabled="busy" @click="dialog = undefined">
+              {{ t('cancel') }}
+            </button>
+            <button :class="['btn', dialog === 'delete' ? 'destructive' : 'primary']" :disabled="busy">
+              {{ t(dialog === 'delete' ? 'delete' : 'confirm') }}
+            </button>
+          </footer>
+        </form>
+      </Popup>
+    </Transition>
+    <Transition name="overlay">
+      <Popup v-if="show" :title="t('uploads')" @close="show = false">
+        <section class="jobs">
+          <div v-if="!jobs.length" class="state">
+            <CloudUpload />
+            {{ t('noUploads') }}
+          </div>
+          <div class="job" v-for="job in jobs" :key="job.id">
+            <span :title="job.name">{{ job.name }}</span>
+            <small :class="{ error: !job.cancel && job.status !== 'done' }">
+              {{ job.status === 'upload' ? job.progress + '%' : t(job.status) }}
+            </small>
+            <button class="icon" v-if="job.cancel" @click="job.cancel()" :aria-label="t('cancel')">
+              <X />
+            </button>
+            <Check v-else-if="job.status === 'done'" />
+            <progress v-if="job.cancel" max="100" :value="job.progress" />
+          </div>
+        </section>
+        <footer v-if="jobs.length">
+          <button class="btn" @click="jobs = pending.slice()">{{ t('clearDone') }}</button>
+        </footer>
+      </Popup>
+    </Transition>
+  </div>
+</template>

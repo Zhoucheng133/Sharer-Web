@@ -1,0 +1,466 @@
+.surface,
+dialog {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  background: var(--bg);
+  color: var(--text);
+  padding: 6px;
+  animation: enter 0.14s ease-out;
+}
+.settings,
+.account {
+  position: relative;
+}
+.pop {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 6;
+  min-width: 180px;
+  padding: 15px;
+  display: grid;
+  gap: 8px;
+}
+.settings .pop {
+  width: 265px;
+  gap: 14px;
+}
+.pop strong {
+  overflow-wrap: anywhere;
+}
+.pop small {
+  color: var(--muted);
+}
+.pop button,
+.context button {
+  height: 38px;
+  padding: 0 11px;
+  gap: 12px;
+  justify-content: flex-start;
+  color: var(--body);
+  font-size: 14px;
+}
+.pop button:hover,
+.context button:hover {
+  background: var(--hover);
+  color: var(--accent);
+}
+.preference {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--body);
+  font-size: 13px;
+}
+.context {
+  position: fixed;
+  z-index: 8;
+  min-width: 184px;
+  display: grid;
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+}
+.context button:focus:not(:focus-visible) {
+  outline: 0;
+}
+.context button.danger {
+  color: var(--red);
+}
+.context small {
+  color: var(--muted);
+  padding: 6px 10px;
+}
+.selection,
+.toast {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: 95%;
+  gap: 8px;
+  left: 50%;
+  translate: -50%;
+  background: #25263a;
+  color: #fff;
+  border-radius: 15px;
+  padding: 10px;
+  box-shadow: 0 8px 34px #1b164833;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  font-size: 13px;
+}
+.selection .divider {
+  background: #ffffff35;
+}
+.selection button {
+  height: 36px;
+  padding: 0 11px;
+  color: white;
+}
+.selection button:not(.primary):hover {
+  background: #ffffff20;
+}
+.selection .hint {
+  color: #cfcedd;
+  margin: 0 7px;
+}
+.toast {
+  position: fixed;
+  bottom: 92px;
+  padding: 11px 20px;
+  border-radius: 10px;
+  pointer-events: none;
+}
+.slide-enter-active,
+.slide-leave-active {
+  transition: 0.2s ease;
+}
+.slide-enter-from,
+.slide-leave-to {
+  transform: translateY(16px);
+  opacity: 0;
+}
+.box {
+  position: fixed;
+  pointer-events: none;
+  border: 1px solid var(--accent);
+  background: #8875ff22;
+  z-index: 4;
+}
+.dropzone {
+  position: fixed;
+  inset: 14px;
+  pointer-events: none;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  border: 2px dashed var(--accent);
+  background: color-mix(in srgb, var(--faint) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-radius: 22px;
+  z-index: 20;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.dropzone .lucide {
+  height: 64px;
+  width: 64px;
+}
+dialog {
+  padding: 0;
+  width: min(430px, 92vw);
+  max-height: 90dvh;
+  border-radius: 18px;
+}
+dialog::backdrop {
+  background: #11132b66;
+  backdrop-filter: blur(4px);
+}
+dialog > section {
+  padding: 22px;
+}
+dialog header,
+dialog footer,
+.job {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+dialog header {
+  margin-bottom: 20px;
+}
+dialog h3 {
+  flex: 1;
+}
+dialog footer {
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+dialog p {
+  overflow-wrap: anywhere;
+  color: var(--body);
+}
+.field {
+  background: var(--sub);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  padding: 10px 12px;
+  width: 100%;
+  height: 43px;
+}
+.error,
+dialog p.error {
+  color: var(--red);
+  font-size: 13px;
+}
+dialog p.error {
+  margin-top: 10px;
+}
+.jobs {
+  overflow: auto;
+  max-height: 50dvh;
+}
+.jobs .state {
+  min-height: 150px;
+  height: auto;
+}
+.job {
+  padding: 12px 0;
+  position: relative;
+  min-height: 50px;
+  border-bottom: 1px solid var(--line);
+}
+.job span {
+  flex: 1;
+}
+.job small {
+  max-width: 42%;
+  text-align: right;
+}
+.job > .lucide {
+  color: #1eb493;
+}
+.job progress {
+  height: 6px;
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  accent-color: var(--accent);
+}
+dialog.wide {
+  overflow: hidden;
+  width: min(1120px, 94vw);
+}
+.wide > section {
+  padding: 0;
+}
+.wide header {
+  margin: 0;
+  padding: 12px 16px 12px 22px;
+}
+.viewer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  height: min(76dvh, 810px);
+  background: var(--sub);
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+.viewer > img,
+.viewer > canvas {
+  display: block;
+  object-fit: contain;
+  max-height: 100%;
+  max-width: 100%;
+}
+.viewer > canvas {
+  max-height: calc(100% - 63px);
+}
+.viewer .file-icon {
+  width: 97px;
+  font-size: 97px;
+}
+.viewer pre {
+  margin: 0;
+  padding: 22px;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font:
+    14px/1.65 ui-monospace,
+    monospace;
+}
+.viewer pre small {
+  display: block;
+  color: var(--accent);
+  margin: 12px 0;
+}
+.pager {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.pager button {
+  width: 35px;
+  height: 35px;
+  background: var(--bg);
+}
+.viewer video-skin {
+  --media-border-radius: 0px;
+  --media-video-border-radius: 0px;
+  border-radius: 0;
+}
+.viewer video-player,
+.viewer video-skin,
+.viewer video-skin video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+.viewer .player.audio {
+  width: min(94%, 600px);
+  height: auto;
+}
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 25% 10%, var(--tint), transparent 48%), var(--nav);
+  padding: 20px;
+}
+.login form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 24px;
+  padding: 36px;
+  width: min(395px, 100%);
+  animation: enter 0.25s ease;
+}
+.login img {
+  align-self: center;
+}
+.login h1 {
+  text-align: center;
+  margin: 0 0 10px;
+}
+.login .field {
+  margin-top: 6px;
+}
+.login .primary {
+  height: 44px;
+  margin: 6px 0;
+}
+.secret {
+  position: relative;
+  display: block;
+}
+.secret input {
+  padding-right: 44px;
+}
+.secret button {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+}
+@media (max-width: 720px) {
+  .selection {
+    gap: 3px;
+    max-width: 98%;
+    padding: 7px;
+  }
+  .selection button {
+    padding: 0 9px;
+  }
+  .selection button span,
+  .selection .hint {
+    display: none;
+  }
+  .selection .divider {
+    margin: 0 5px;
+  }
+  .selection strong {
+    font-size: 12px;
+  }
+  .settings .pop {
+    right: -30px;
+    max-width: 88vw;
+  }
+  .login form {
+    padding: 24px;
+  }
+  dialog > section {
+    padding: 16px;
+  }
+  .wide header {
+    padding: 10px;
+  }
+  .wide h3 {
+    font-size: 14px;
+  }
+}
+
+.overlay-leave-active,
+.surface.overlay-leave-active,
+dialog.overlay-leave-active {
+  animation: overlay-out 0.15s ease-in both;
+  pointer-events: none;
+}
+dialog.overlay-leave-active::backdrop {
+  animation: fade-away 0.15s both;
+}
+@keyframes fade-away {
+  to {
+    opacity: 0;
+  }
+}
+.choice {
+  position: relative;
+  margin-left: auto;
+}
+.choice .choice-trigger {
+  justify-content: space-between;
+  min-width: 108px;
+  background: var(--sub);
+  border: 1px solid var(--edge);
+  padding: 0 10px;
+  height: 34px;
+  font-size: 13px;
+}
+.choice .choice-trigger svg {
+  width: 15px;
+}
+.choice .options {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  min-width: 145px;
+  max-height: 40vh;
+}
+.choice .options.up {
+  top: auto;
+  bottom: calc(100% + 5px);
+}
+.choice .options button {
+  justify-content: space-between;
+}
+.options button[aria-checked='true'] {
+  color: var(--accent);
+  background: var(--faint);
+}
+.title-choice {
+  margin: 0;
+}
+.title-choice .choice-trigger {
+  font-weight: 690;
+  font-size: clamp(19px, 3vw, 26px);
+  letter-spacing: -0.035em;
+  padding: 0;
+  border: none;
+  background: none;
+  min-width: 0;
+}
+.title-choice .options {
+  left: 0;
+  right: auto;
+}
+@keyframes overlay-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
