@@ -19,6 +19,15 @@ const src = computed(() => fileURL(props.small && type.value === 'image' ? 'prev
 function done() {
   ready.value = true
 }
+async function imageLoaded(event: Event) {
+  const image = event.currentTarget as HTMLImageElement
+  try {
+    await image.decode()
+    done()
+  } catch {
+    failed.value = true
+  }
+}
 watch(
   () => props.path,
   () => {
@@ -82,7 +91,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="frame"
-    :class="[small ? 'thumb' : 'viewer', { ready, loading: small && !ready && !failed && previewable }]"
+    :class="[small ? 'thumb' : 'viewer', { ready, loading: !ready && !failed && (previewable || (!small && type === 'audio')) }]"
   >
     <template v-if="visible && !failed">
       <img
@@ -91,7 +100,7 @@ onBeforeUnmount(() => {
         :alt="item.name"
         :loading="small ? 'lazy' : 'eager'"
         decoding="async"
-        @load="done"
+        @load="imageLoaded"
         @error="failed = true"
       />
       <PdfPage v-else-if="type === 'pdf'" :src="src" :small="small" @ready="done" @error="failed = true" />
@@ -110,7 +119,7 @@ onBeforeUnmount(() => {
           />
           <span v-if="duration" class="duration">{{ duration }}</span>
         </template>
-        <Media v-else :src="src" :audio="type === 'audio'" />
+        <Media v-else @ready="done" @error="failed = true" :src="src" :audio="type === 'audio'" />
       </template>
       <pre
         v-else-if="

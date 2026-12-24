@@ -102,6 +102,9 @@ dialog {
 .selection button:not(.primary):hover {
   background: #ffffff20;
 }
+.selection > .icon:first-child:hover {
+  color: white;
+}
 .selection button.danger {
   color: #ff8e9d;
 }
@@ -259,6 +262,34 @@ dialog.wide {
   background: var(--sub);
   overflow: auto;
   border-top: 1px solid var(--line);
+}
+.viewer.loading > * {
+  visibility: hidden;
+}
+.viewer.ready > :not(media-i18n),
+.viewer.ready .player {
+  animation: preview-fade-in 0.3s ease;
+}
+@keyframes preview-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.viewer.loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--edge);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: turn .8s linear infinite;
+  pointer-events: none;
 }
 .viewer > img,
 .viewer > canvas {

@@ -7,6 +7,21 @@
   scrollbar-color: var(--edge) transparent;
   --columns: 32px minmax(0, 1fr) minmax(168px, 23%) minmax(90px, 13%) 74px;
 }
+.page-scroll {
+  display: flex;
+  flex-direction: column;
+}
+.page-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg);
+  flex: none;
+}
+.file-body {
+  flex: 1;
+  position: relative;
+}
 .columns,
 .list .entry {
   display: grid;
@@ -74,8 +89,25 @@ input[type='checkbox']:indeterminate::after {
   background: white;
 }
 .entries {
+  position: relative;
   padding: 0 0 100px;
-  animation: enter 0.22s ease-out;
+}
+.entries:empty {
+  padding: 0;
+}
+.entry.file-enter-active,
+.entry.file-leave-active,
+.entry.file-move {
+  transition: opacity .18s ease, transform .2s ease;
+}
+.file-enter-from,
+.file-leave-to {
+  opacity: 0;
+  transform: translateY(5px);
+}
+.entries .entry.file-leave-active {
+  position: absolute;
+  pointer-events: none;
 }
 .entry {
   cursor: pointer;

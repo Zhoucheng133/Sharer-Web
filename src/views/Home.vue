@@ -105,6 +105,16 @@ watch(path, () =>
     if (crumbs) crumbs.scrollLeft = crumbs.scrollWidth
   }),
 )
+function pinLeavingEntry(element: Element) {
+  const entry = element as HTMLElement
+  const { offsetTop, offsetLeft, offsetWidth, offsetHeight } = entry
+  Object.assign(entry.style, {
+    top: offsetTop + 'px',
+    left: offsetLeft + 'px',
+    width: offsetWidth + 'px',
+    height: offsetHeight + 'px',
+  })
+}
 function open(item: FileItem) {
   if (item.isDir) void load([...parts.value, item.name])
   else preview.value = item
@@ -295,123 +305,128 @@ onBeforeUnmount(() => {
     @dragend="end"
   >
     <main @contextmenu.self.prevent="menu($event)">
-      <TopBar
-        ref="top"
-        v-model="query"
-        :session="session"
-        :running="pending.length > 0"
-        @home="load([])"
-        @uploads="show = true"
-        @logout="$emit('logout')"
-      />
-      <section class="content" @contextmenu.prevent="menu($event)">
-        <div class="title-row">
-          <Choice
-            class="title-choice"
-            :label="t('categories')"
-            :value="filter || 'all'"
-            :options="
-              Object.fromEntries(
-                ['all', 'image', 'video', 'audio', 'document', 'archive', 'other'].map((k) => [k, t(k)]),
-              )
-            "
-            @choose="filter = $event === 'all' ? null : ($event as Category)"
+      <div class="page-scroll browser" ref="area">
+        <div class="page-header">
+          <TopBar
+            ref="top"
+            v-model="query"
+            :session="session"
+            :running="pending.length > 0"
+            @home="load([])"
+            @uploads="show = true"
+            @logout="$emit('logout')"
           />
-          <span class="count">{{ t('items', { n: files.length }) }}</span>
-          <div class="spacer"></div>
-          <button
-            v-if="can('mkdir')"
-            class="btn create"
-            :title="t('mkdir')"
-            :aria-label="t('mkdir')"
-            @click="prompt('mkdir')"
-          >
-            <FolderPlus />
-            <span>{{ t('mkdir') }}</span>
-          </button>
-          <button
-            v-if="can('upload')"
-            ref="uploadBtn"
-            class="btn primary"
-            :aria-expanded="context?.type === 'upload'"
-            @click.stop="toggleUpload"
-          >
-            <CloudUpload />
-            {{ t('upload') }}
-            <ChevronDown />
-          </button>
-          <span v-if="session.readOnly" class="access">{{ t('readonly') }}</span>
-        </div>
-        <div class="tools">
-          <div class="crumbs">
-            <template v-for="(part, index) in [t('root'), ...parts]" :key="index">
-              <ChevronRight v-if="index" />
+          <section class="content" @contextmenu.prevent="menu($event)">
+            <div class="title-row">
+              <Choice
+                class="title-choice"
+                :label="t('categories')"
+                :value="filter || 'all'"
+                :options="
+                  Object.fromEntries(
+                    ['all', 'image', 'video', 'audio', 'document', 'archive', 'other'].map((k) => [k, t(k)]),
+                  )
+                "
+                @choose="filter = $event === 'all' ? null : ($event as Category)"
+              />
+              <span class="count">{{ t('items', { n: files.length }) }}</span>
+              <div class="spacer"></div>
               <button
-                :class="{ destination: target === join(parts.slice(0, index)) }"
-                :title="part"
-                @click="load(parts.slice(0, index))"
-                @dragover.prevent.stop="over($event, join(parts.slice(0, index)))"
-                @drop.prevent.stop="drop($event, join(parts.slice(0, index)))"
+                v-if="can('mkdir')"
+                class="btn create"
+                :title="t('mkdir')"
+                :aria-label="t('mkdir')"
+                @click="prompt('mkdir')"
               >
-                <House v-if="!index" />
-                <span>{{ part }}</span>
+                <FolderPlus />
+                <span>{{ t('mkdir') }}</span>
               </button>
-            </template>
-          </div>
-          <div class="spacer"></div>
-          <button class="icon" :title="t('refresh')" :aria-label="t('refresh')" @click="load()">
-            <RefreshCw :class="{ spin: loading }" />
-          </button>
-          <button
-            class="icon"
-            :title="t(hidden ? 'hide' : 'show')"
-            :aria-label="t(hidden ? 'hide' : 'show')"
-            :aria-pressed="hidden"
-            @click="hidden = !hidden"
-          >
-            <Eye v-if="hidden" />
-            <EyeOff v-else />
-          </button>
-          <div class="switch">
-            <button
-              class="icon"
-              :aria-label="t('list')"
-              :title="t('list')"
-              :aria-pressed="view === 'list'"
-              @click="view = 'list'"
-            >
-              <List />
-            </button>
-            <button
-              class="icon"
-              :aria-label="t('grid')"
-              :title="t('grid')"
-              :aria-pressed="view === 'grid'"
-              @click="view = 'grid'"
-            >
-              <Grid2X2 />
-            </button>
-          </div>
-        </div>
+              <button
+                v-if="can('upload')"
+                ref="uploadBtn"
+                class="btn primary"
+                :aria-expanded="context?.type === 'upload'"
+                @click.stop="toggleUpload"
+              >
+                <CloudUpload />
+                {{ t('upload') }}
+                <ChevronDown />
+              </button>
+              <span v-if="session.readOnly" class="access">{{ t('readonly') }}</span>
+            </div>
+            <div class="tools">
+              <div class="crumbs">
+                <template v-for="(part, index) in [t('root'), ...parts]" :key="index">
+                  <ChevronRight v-if="index" />
+                  <button
+                    :class="{ destination: target === join(parts.slice(0, index)) }"
+                    :title="part"
+                    @click="load(parts.slice(0, index))"
+                    @dragover.prevent.stop="over($event, join(parts.slice(0, index)))"
+                    @drop.prevent.stop="drop($event, join(parts.slice(0, index)))"
+                  >
+                    <House v-if="!index" />
+                    <span>{{ part }}</span>
+                  </button>
+                </template>
+              </div>
+              <div class="spacer"></div>
+              <button class="icon" :title="t('refresh')" :aria-label="t('refresh')" @click="load()">
+                <RefreshCw :class="{ spin: loading }" />
+              </button>
+              <button
+                class="icon"
+                :title="t(hidden ? 'hide' : 'show')"
+                :aria-label="t(hidden ? 'hide' : 'show')"
+                :aria-pressed="hidden"
+                @click="hidden = !hidden"
+              >
+                <Eye v-if="hidden" />
+                <EyeOff v-else />
+              </button>
+              <div class="switch">
+                <button
+                  class="icon"
+                  :aria-label="t('list')"
+                  :title="t('list')"
+                  :aria-pressed="view === 'list'"
+                  @click="view = 'list'"
+                >
+                  <List />
+                </button>
+                <button
+                  class="icon"
+                  :aria-label="t('grid')"
+                  :title="t('grid')"
+                  :aria-pressed="view === 'grid'"
+                  @click="view = 'grid'"
+                >
+                  <Grid2X2 />
+                </button>
+              </div>
+            </div>
 
-        <section class="browser" ref="area" @mousedown="begin">
-          <div :class="['columns', view]">
-            <input
-              type="checkbox"
-              :aria-label="t('selectAll')"
-              :checked="all"
-              :indeterminate="!all && names.length > 0"
-              :disabled="!files.length"
-              @change="toggleAll"
-            />
-            <template v-if="view === 'list'">
-              <button v-for="key in columns" :key="key" @click="order(key)" :class="{ sorted: sort === key }">
-                {{ t(key) }}
-                <component v-if="sort === key" :is="desc ? ArrowDown : ArrowUp" />
-              </button>
-            </template>
-            <button v-else @click="toggleAll">{{ t('selectAll') }}</button>
-          </div>
+
+            <div :class="['columns', view]">
+              <input
+                type="checkbox"
+                :aria-label="t('selectAll')"
+                :checked="all"
+                :indeterminate="!all && names.length > 0"
+                :disabled="!files.length"
+                @change="toggleAll"
+              />
+              <template v-if="view === 'list'">
+                <button v-for="key in columns" :key="key" @click="order(key)" :class="{ sorted: sort === key }">
+                  {{ t(key) }}
+                  <component v-if="sort === key" :is="desc ? ArrowDown : ArrowUp" />
+                </button>
+              </template>
+              <button v-else @click="toggleAll">{{ t('selectAll') }}</button>
+            </div>
+          </section>
+        </div>
+        <section class="file-body" @mousedown="begin" @contextmenu.prevent="menu($event)">
           <div v-if="error" class="state">
             <HardDrive />
             {{ t(error) }}
@@ -422,9 +437,16 @@ onBeforeUnmount(() => {
             {{ t(loading ? 'loading' : query || filter ? 'noResults' : 'empty') }}
             <button v-if="query || filter" class="link" @click="reset">{{ t('clear') }}</button>
           </div>
-          <div v-else :class="['entries', view]" :key="view + path">
+          <TransitionGroup
+            appear
+            name="file"
+            tag="div"
+            :class="['entries', view]"
+            :key="view + path"
+            @before-leave="pinLeavingEntry"
+          >
             <article
-              v-for="item in files"
+              v-for="item in error ? [] : files"
               :key="item.name + ':' + item.modTime"
               :data-name="item.name"
               :class="[
@@ -477,9 +499,9 @@ onBeforeUnmount(() => {
                 </button>
               </div>
             </article>
-          </div>
+          </TransitionGroup>
         </section>
-      </section>
+      </div>
 
       <Transition name="slide">
         <div class="selection" v-if="names.length">
@@ -540,7 +562,7 @@ onBeforeUnmount(() => {
             <Download />
           </button>
         </template>
-        <Preview :item="preview" :path="join([...parts, preview.name])" />
+        <Preview :key="join([...parts, preview.name])" :item="preview" :path="join([...parts, preview.name])" />
       </Popup>
     </Transition>
     <Transition name="overlay">

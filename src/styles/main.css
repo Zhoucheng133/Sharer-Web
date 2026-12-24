@@ -186,7 +186,7 @@ h3 {
   height: 100dvh;
   overflow: hidden;
 }
-.content {
+.browser {
   width: 100%;
   --inner: min(100% - 2 * var(--pad), 1280px);
 }
@@ -326,8 +326,8 @@ kbd {
 }
 .title-row,
 .tools,
-.browser > .columns,
-.browser > .entries {
+.columns,
+.entries {
   width: var(--inner);
   margin-inline: auto;
 }
@@ -488,7 +488,7 @@ kbd {
     padding: 3px 6px;
   }
   .tools {
-    margin: 12px 0;
+    margin-block: 12px;
     gap: 1px;
   }
   .tools .icon {
