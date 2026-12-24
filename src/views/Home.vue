@@ -610,7 +610,14 @@ onBeforeUnmount(() => {
               <X />
             </button>
             <Check v-else-if="job.status === 'done'" />
-            <progress v-if="job.cancel" max="100" :value="job.progress" />
+            <div
+              v-if="job.status === 'upload'"
+              class="upload-progress"
+              role="progressbar"
+              :aria-label="job.name"
+              :aria-valuenow="job.progress"
+              :style="{ '--progress': job.progress + '%' }"
+            ></div>
           </div>
         </section>
         <footer v-if="jobs.length">
