@@ -4,7 +4,9 @@ import vue from '@vitejs/plugin-vue'
 export default defineConfig({
   plugins: [
     vue({
-      template: { compilerOptions: { isCustomElement: (tag) => /^(audio|video)-(player|skin)$/.test(tag) } },
+      template: {
+        compilerOptions: { isCustomElement: (tag) => /^(audio|video)-(player|skin)$|^media-i18n$/.test(tag) },
+      },
     }),
   ],
   server: {
