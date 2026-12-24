@@ -13,6 +13,7 @@ import { createI18n } from 'vue-i18n';
 import zhCN from './i18n/zh_cn.ts';
 import enUS from './i18n/en_us.ts';
 import zhTW from './i18n/zh_tw.ts';
+import '@fortawesome/fontawesome-free/css/all.min.css';
 
 const app = createApp(App);
 const pinia = createPinia()
