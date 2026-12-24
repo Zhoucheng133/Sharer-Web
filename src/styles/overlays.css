@@ -102,6 +102,12 @@ dialog {
 .selection button:not(.primary):hover {
   background: #ffffff20;
 }
+.selection button.danger {
+  color: #ff8e9d;
+}
+.selection button.danger:hover {
+  color: #ffb3bd;
+}
 .selection .hint {
   color: #cfcedd;
   margin: 0 7px;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fileURL } from '../api'
 import { kind, type FileItem } from '../files'
@@ -10,10 +10,24 @@ const props = defineProps<{ item: FileItem; path: string; small?: boolean }>()
 const { t } = useI18n()
 const type = computed(() => kind(props.item))
 const visible = ref(!props.small),
+  ready = ref(false),
   failed = ref(false),
   content = ref(''),
   duration = ref('')
+const previewable = computed(() => ['image', 'video', 'pdf', 'text', 'code'].includes(type.value))
 const src = computed(() => fileURL(props.small && type.value === 'image' ? 'preview' : 'raw', props.path))
+function done() {
+  ready.value = true
+}
+watch(
+  () => props.path,
+  () => {
+    ready.value = false
+    failed.value = false
+    content.value = ''
+    duration.value = ''
+  },
+)
 const frame = ref<HTMLElement>()
 const abort = new AbortController()
 let observer: IntersectionObserver | undefined
@@ -32,6 +46,7 @@ async function load() {
       })
       if (!res.ok) throw new Error()
       content.value = await res.text()
+      done()
     } catch {
       failed.value = true
     }
@@ -65,7 +80,10 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <div ref="frame" :class="small ? 'thumb' : 'viewer'">
+  <div
+    ref="frame"
+    :class="[small ? 'thumb' : 'viewer', { ready, loading: small && !ready && !failed && previewable }]"
+  >
     <template v-if="visible && !failed">
       <img
         v-if="type === 'image'"
@@ -73,9 +91,10 @@ onBeforeUnmount(() => {
         :alt="item.name"
         :loading="small ? 'lazy' : 'eager'"
         decoding="async"
+        @load="done"
         @error="failed = true"
       />
-      <PdfPage v-else-if="type === 'pdf'" :src="src" :small="small" @error="failed = true" />
+      <PdfPage v-else-if="type === 'pdf'" :src="src" :small="small" @ready="done" @error="failed = true" />
       <template v-else-if="type === 'video' || type === 'audio'">
         <FileIcon v-if="type === 'audio'" :type="type" />
         <template v-if="small">
@@ -86,6 +105,7 @@ onBeforeUnmount(() => {
             preload="metadata"
             :src="src + (type === 'video' ? '#t=0.1' : '')"
             @loadedmetadata="metadata"
+            @loadeddata="done"
             @error="failed = true"
           />
           <span v-if="duration" class="duration">{{ duration }}</span>

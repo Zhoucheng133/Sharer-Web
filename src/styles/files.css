@@ -74,7 +74,7 @@ input[type='checkbox']:indeterminate::after {
   background: white;
 }
 .entries {
-  padding: 2px 0 100px;
+  padding: 0 0 100px;
   animation: enter 0.22s ease-out;
 }
 .entry {
@@ -222,7 +222,6 @@ h3 {
   padding: 7px 7px 12px;
 }
 .grid .entry:hover {
-  box-shadow: var(--shadow);
   border-color: var(--edge);
 }
 .grid .entry.chosen {
@@ -269,6 +268,27 @@ h3 {
 }
 .thumb canvas {
   object-fit: contain;
+}
+.thumb > img,
+.thumb > video,
+.thumb > canvas,
+.thumb > pre {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.thumb.ready > img,
+.thumb.ready > video,
+.thumb.ready > canvas,
+.thumb.ready > pre {
+  opacity: 1;
+}
+.thumb.loading {
+  animation: thumb-load 1.2s ease-in-out infinite;
+}
+@keyframes thumb-load {
+  50% {
+    background: var(--hover);
+  }
 }
 .thumb .file-icon {
   width: 64px;

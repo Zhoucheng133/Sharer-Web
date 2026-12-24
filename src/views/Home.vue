@@ -83,7 +83,8 @@ const date = computed(
 const top = ref<InstanceType<typeof TopBar>>()
 const filePicker = ref<HTMLInputElement>(),
   folderPicker = ref<HTMLInputElement>(),
-  area = ref<HTMLElement>()
+  area = ref<HTMLElement>(),
+  uploadBtn = ref<HTMLButtonElement>()
 const preview = ref<FileItem>()
 const dialog = ref<'mkdir' | 'rename' | 'delete'>(),
   input = ref(''),
@@ -183,7 +184,7 @@ const menuActions = computed(() => {
     ...actions.value,
   ]
 })
-function menu(e: MouseEvent, item?: FileItem, upload = false) {
+function menu(e: MouseEvent, item?: FileItem) {
   if (item) focus(item.name)
   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
   const atButton = e.type === 'click'
@@ -196,7 +197,20 @@ function menu(e: MouseEvent, item?: FileItem, upload = false) {
     trigger,
     x: atButton ? rect.right - 182 : e.clientX,
     y: atButton ? rect.bottom + 5 : e.clientY,
-    type: upload ? 'upload' : item ? 'file' : 'blank',
+    type: item ? 'file' : 'blank',
+  }
+}
+function toggleUpload(e: MouseEvent) {
+  if (context.value?.type === 'upload') {
+    context.value = undefined
+    return
+  }
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  context.value = {
+    trigger: uploadBtn.value,
+    x: rect.right - 182,
+    y: rect.bottom + 5,
+    type: 'upload',
   }
 }
 function action(key: string) {
@@ -315,7 +329,13 @@ onBeforeUnmount(() => {
             <FolderPlus />
             <span>{{ t('mkdir') }}</span>
           </button>
-          <button v-if="can('upload')" class="btn primary" @click.stop="menu($event, undefined, true)">
+          <button
+            v-if="can('upload')"
+            ref="uploadBtn"
+            class="btn primary"
+            :aria-expanded="context?.type === 'upload'"
+            @click.stop="toggleUpload"
+          >
             <CloudUpload />
             {{ t('upload') }}
             <ChevronDown />
@@ -469,6 +489,7 @@ onBeforeUnmount(() => {
           <button
             v-for="a in actions"
             :key="a.key"
+            :class="{ danger: a.key === 'delete' && names.length > 1 }"
             :title="t(a.key)"
             :aria-label="t(a.key)"
             @click="action(a.key)"

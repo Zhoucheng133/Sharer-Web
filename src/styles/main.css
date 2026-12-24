@@ -188,8 +188,7 @@ h3 {
 }
 .content {
   width: 100%;
-  max-width: 1280px;
-  margin-inline: auto;
+  --inner: min(100% - 2 * var(--pad), 1280px);
 }
 .brand {
   margin-right: 24px;
@@ -319,11 +318,18 @@ kbd {
   background: var(--accent);
 }
 .content {
-  padding: 34px var(--pad) 0;
+  padding: 34px 0 0;
   min-height: 0;
   flex: 1;
   display: flex;
   flex-direction: column;
+}
+.title-row,
+.tools,
+.browser > .columns,
+.browser > .entries {
+  width: var(--inner);
+  margin-inline: auto;
 }
 .title-row {
   gap: 12px;
@@ -343,7 +349,7 @@ kbd {
   background: var(--tint);
 }
 .tools {
-  margin: 22px 0 15px;
+  margin-block: 22px 15px;
   gap: 5px;
 }
 .crumbs {

@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 const props = defineProps<{ src: string; small?: boolean }>()
-const emit = defineEmits<{ error: [] }>()
+const emit = defineEmits<{ error: []; ready: [] }>()
 const { t } = useI18n()
 const canvas = ref<HTMLCanvasElement>()
 const page = ref(1),
@@ -30,6 +30,7 @@ async function draw(num: number) {
     await render.promise
     page.value = num
     pdfPage.cleanup()
+    emit('ready')
   } catch {
     if (canvas.value) emit('error')
   } finally {
