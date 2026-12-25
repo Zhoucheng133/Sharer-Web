@@ -367,6 +367,18 @@ dialog.wide {
   background: radial-gradient(ellipse at 25% 10%, var(--tint), transparent 48%), var(--nav);
   padding: 20px;
 }
+.login-prefs {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.login-prefs .choice {
+  margin-left: 0;
+}
 .login form {
   display: flex;
   flex-direction: column;
@@ -428,6 +440,14 @@ dialog.wide {
     right: -30px;
     max-width: 88vw;
   }
+  .login {
+    padding: 16px;
+  }
+  .login-prefs {
+    top: 14px;
+    right: 14px;
+    gap: 6px;
+  }
   .login form {
     padding: 24px;
   }
@@ -471,6 +491,25 @@ dialog.overlay-leave-active::backdrop {
 }
 .choice .choice-trigger svg {
   width: 15px;
+}
+.choice .choice-trigger.compact {
+  min-width: 35px;
+  width: 35px;
+  height: 35px;
+  padding: 0;
+  justify-content: center;
+  border-color: transparent;
+  background: transparent;
+  color: var(--body);
+}
+.choice .choice-trigger.compact:hover,
+.choice .choice-trigger.compact[aria-expanded='true'] {
+  color: var(--accent);
+  background: var(--faint);
+}
+.choice .choice-trigger.compact svg {
+  width: 18px;
+  height: 18px;
 }
 .choice .options {
   position: absolute;

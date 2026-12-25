@@ -70,6 +70,9 @@ onBeforeUnmount(() => window.removeEventListener('session-expired', expired))
     <LoaderCircle v-else class="spin" />
   </div>
   <div v-else-if="account.useAuth && !account.username" class="login">
+    <div class="login-prefs">
+      <Preferences compact />
+    </div>
     <form @submit.prevent="signIn">
       <img src="/sharer.svg" alt="" width="56" />
       <h1>{{ t('welcome') }}</h1>
@@ -98,8 +101,6 @@ onBeforeUnmount(() => window.removeEventListener('session-expired', expired))
         {{ t('login') }}
         <ArrowRight />
       </button>
-
-      <Preferences />
     </form>
   </div>
   <Home v-else :session="account" @logout="logout" />

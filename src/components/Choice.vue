@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { Check, ChevronDown } from '@lucide/vue'
-const props = defineProps<{ label: string; value: string; options: Record<string, string> }>()
+const props = defineProps<{ label: string; value: string; options: Record<string, string>; compact?: boolean }>()
 const emit = defineEmits<{ choose: [value: string] }>()
 const root = ref<HTMLElement>(),
   trigger = ref<HTMLButtonElement>(),
@@ -42,6 +42,7 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', outside))
   <div
     ref="root"
     class="choice"
+    :class="{ compact }"
     @keydown.esc.stop="close"
     @keydown.down.prevent="arrows"
     @keydown.up.prevent="arrows"
@@ -51,13 +52,18 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', outside))
       ref="trigger"
       type="button"
       class="choice-trigger"
+      :class="{ compact }"
       :aria-label="label"
+      :title="label"
       aria-haspopup="menu"
       :aria-expanded="open"
       @click="toggle"
     >
-      {{ options[value] }}
-      <ChevronDown />
+      <slot v-if="compact" />
+      <template v-else>
+        {{ options[value] }}
+        <ChevronDown />
+      </template>
     </button>
     <Transition name="overlay">
       <div v-if="open" role="menu" class="surface context options" :class="{ up }">
