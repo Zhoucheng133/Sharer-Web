@@ -1,14 +1,19 @@
-:focus:not(input) {
+:focus {
   outline: none;
 }
 .media-slider-thumb:focus-visible::after {
   box-shadow: none;
 }
+.media-slider:not(:hover, :active, [data-dragging]) .media-time-slider-thumb:focus-visible:not([data-interactive]),
+.media-slider:has(:focus-visible) .media-slider-preview:not([data-pointing]) .media-slider-preview-content {
+  opacity: 0;
+}
 
 /* Video.js also positions a menu highlight over the item with data-highlighted. */
-:is(.media-button, [role^='menuitem']):focus-visible:not(input, :hover, :active, [aria-expanded='true']),
-[data-highlighted]:not(input, :hover, :active) {
+:is(.media-button, [role^='menuitem']):focus-visible:not(:hover, :active, [aria-expanded='true']),
+[data-highlighted]:not(:hover, :active) {
   background-color: transparent;
+  color: inherit;
   anchor-name: none;
 }
 

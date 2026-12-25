@@ -74,7 +74,7 @@ onBeforeUnmount(() => window.removeEventListener('session-expired', expired))
       <Preferences compact />
     </div>
     <form @submit.prevent="signIn">
-      <img src="/sharer.svg" alt="" width="56" />
+      <img src="/sharer.svg" alt="" width="56" draggable="false" />
       <h1>{{ t('welcome') }}</h1>
       <label>
         {{ t('username') }}

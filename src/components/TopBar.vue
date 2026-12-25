@@ -30,7 +30,7 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', outside))
 <template>
   <header class="top">
     <button class="brand" aria-label="Sharer" @click="$emit('home')">
-      <img src="/sharer.svg" alt="" />
+      <img src="/sharer.svg" alt="" draggable="false" />
       <span>Sharer</span>
     </button>
     <label class="search">

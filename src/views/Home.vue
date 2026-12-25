@@ -433,7 +433,7 @@ onBeforeUnmount(() => {
             <button class="btn" @click="load()">{{ t('retry') }}</button>
           </div>
           <div v-else-if="!files.length" class="state">
-            <img v-if="!loading" src="/drop.svg" alt="" />
+            <img v-if="!loading" src="/drop.svg" alt="" draggable="false" />
             {{ t(loading ? 'loading' : query || filter ? 'noResults' : 'empty') }}
             <button v-if="query || filter" class="link" @click="reset">{{ t('clear') }}</button>
           </div>

@@ -98,6 +98,7 @@ onBeforeUnmount(() => {
         v-if="type === 'image'"
         :src="src"
         :alt="item.name"
+        draggable="false"
         :loading="small ? 'lazy' : 'eager'"
         decoding="async"
         @load="imageLoaded"
