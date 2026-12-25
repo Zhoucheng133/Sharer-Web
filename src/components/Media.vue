@@ -32,7 +32,7 @@ const vSkinStyle = {
       <audio-skin v-skin-style><audio :src="src" preload="metadata" @loadedmetadata="emit('ready')" @error="emit('error')" /></audio-skin>
     </audio-player>
     <video-player v-else class="player" style="--media-border-radius: 0px;">
-      <video-neutral-skin v-skin-style><video :src="src" preload="metadata" @loadedmetadata="emit('ready')" @error="emit('error')" playsinline /></video-neutral-skin>
+      <video-neutral-skin v-skin-style class="preview-video"><video :src="src" preload="auto" @loadeddata="emit('ready')" @error="emit('error')" playsinline /></video-neutral-skin>
     </video-player>
   </media-i18n>
 </template>

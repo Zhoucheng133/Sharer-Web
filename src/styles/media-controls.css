@@ -4,3 +4,36 @@
     --media-duration-controls: .5s;
   }
 }
+
+/* Give the preview bar its own row. Fullscreen uses the skin's idle-aware overlay. */
+:host(.preview-video) .video-skin:not(:fullscreen):not(:has(.media-fullscreen-button[data-fullscreen])) {
+  --media-controls-before-start: visible;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  cursor: auto;
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+
+  & > slot {
+    display: block;
+    min-height: 0;
+  }
+
+  & .video-controls-backdrop {
+    display: none;
+  }
+
+  & .video-controls-content {
+    grid-area: 2 / 1;
+    position: relative;
+    inset: auto;
+    background: var(--media-background);
+    visibility: inherit;
+    opacity: 1;
+    filter: none;
+    translate: none;
+    pointer-events: auto;
+  }
+}
