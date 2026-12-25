@@ -61,9 +61,6 @@ dialog {
   max-height: calc(100dvh - 20px);
   overflow: auto;
 }
-.context button:focus:not(:focus-visible) {
-  outline: 0;
-}
 .context button.danger {
   color: var(--red);
 }

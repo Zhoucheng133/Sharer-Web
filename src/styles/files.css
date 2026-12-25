@@ -235,7 +235,7 @@ h3 {
   opacity: 0;
 }
 .entry:hover .quick,
-.quick:focus-visible {
+.quick:active {
   opacity: 1;
 }
 .grid.entries {

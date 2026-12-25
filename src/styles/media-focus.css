@@ -1,0 +1,20 @@
+:focus:not(input) {
+  outline: none;
+}
+.media-slider-thumb:focus-visible::after {
+  box-shadow: none;
+}
+
+/* Video.js also positions a menu highlight over the item with data-highlighted. */
+:is(.media-button, [role^='menuitem']):focus-visible:not(input, :hover, :active, [aria-expanded='true']),
+[data-highlighted]:not(input, :hover, :active) {
+  background-color: transparent;
+  anchor-name: none;
+}
+
+/* The skin uses !important in its components layer for the center buttons. */
+@layer base {
+  .video-controls-center-button:focus-visible:not(:hover, :active) {
+    background-color: var(--media-primary) !important;
+  }
+}
