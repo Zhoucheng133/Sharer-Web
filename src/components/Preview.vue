@@ -38,6 +38,17 @@ watch(
   },
 )
 const frame = ref<HTMLElement>()
+function togglePlayback(event: KeyboardEvent) {
+  if (props.small || (type.value !== 'audio' && type.value !== 'video')) return
+  event.preventDefault()
+  if (event.repeat) return
+  const media = frame.value?.querySelector<HTMLMediaElement>('audio, video')
+  if (!media) return
+  if (media.paused) void media.play().catch(() => {
+    if (media.error) failed.value = true
+  })
+  else media.pause()
+}
 const abort = new AbortController()
 let observer: IntersectionObserver | undefined
 const limit = props.small ? 1024 : 1024 * 1024
@@ -91,6 +102,9 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="frame"
+    :tabindex="small ? undefined : -1"
+    :autofocus="!small"
+    @keydown.space.self.exact="togglePlayback"
     :class="[small ? 'thumb' : 'viewer', { ready, loading: !ready && !failed && (previewable || (!small && type === 'audio')) }]"
   >
     <template v-if="visible && !failed">
