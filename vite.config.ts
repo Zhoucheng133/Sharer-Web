@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [
     vue({
       template: {
-        compilerOptions: { isCustomElement: (tag) => /^(audio|video)-(player|skin)$|^media-i18n$/.test(tag) },
+        compilerOptions: { isCustomElement: (tag) => /^(audio|video)-|^media-i18n$/.test(tag) },
       },
     }),
   ],

@@ -340,14 +340,17 @@ dialog.wide {
   height: 35px;
   background: var(--bg);
 }
-.viewer video-skin {
+.viewer video-skin,
+.viewer video-neutral-skin {
   --media-border-radius: 0px;
   --media-video-border-radius: 0px;
   border-radius: 0;
 }
 .viewer video-player,
 .viewer video-skin,
-.viewer video-skin video {
+.viewer video-neutral-skin,
+.viewer video-skin video,
+.viewer video-neutral-skin video {
   width: 100%;
   height: 100%;
   display: block;

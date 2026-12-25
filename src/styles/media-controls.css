@@ -1,0 +1,6 @@
+@media (prefers-reduced-motion: no-preference) {
+  /* Soften Video.js's default .1s show / .3s hide control transitions. */
+  .media-skin {
+    --media-duration-controls: .5s;
+  }
+}
