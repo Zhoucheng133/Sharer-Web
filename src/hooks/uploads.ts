@@ -94,6 +94,16 @@ export function useUploads(refresh: () => void) {
   let disposed = false,
     active = 0,
     id = 0
+  let refreshTimer: number | undefined
+  function refreshAfterInterruption() {
+    // The browser can report abort before the server removes the partial file.
+    window.clearTimeout(refreshTimer)
+    refreshTimer = window.setTimeout(() => {
+      refreshTimer = undefined
+      if (navigator.onLine) refresh()
+      else window.addEventListener('online', refreshAfterInterruption, { once: true })
+    }, 350)
+  }
   async function run() {
     active++
     while (queue.length && !disposed) {
@@ -106,12 +116,13 @@ export function useUploads(refresh: () => void) {
         job.status = 'done'
       } catch (e) {
         job.status = e instanceof DOMException && e.name === 'AbortError' ? 'canceled' : message(e)
+        if (!disposed) refreshAfterInterruption()
       } finally {
         job.cancel = undefined
         job.file = undefined
       }
     }
-    if (--active === 0 && !disposed) refresh()
+    if (--active === 0 && !disposed && refreshTimer === undefined) refresh()
   }
   function enqueue(files: Source[], path: string) {
     if (!files.length || disposed) return
@@ -130,6 +141,8 @@ export function useUploads(refresh: () => void) {
   }
   onBeforeUnmount(() => {
     disposed = true
+    window.clearTimeout(refreshTimer)
+    window.removeEventListener('online', refreshAfterInterruption)
     for (const job of pending.value) job.cancel?.()
   })
   return { jobs, pending, show, enqueue }
