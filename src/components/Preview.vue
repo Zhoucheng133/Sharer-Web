@@ -9,6 +9,7 @@ const Media = defineAsyncComponent(() => import('./Media.vue'))
 const props = defineProps<{ item: FileItem; path: string; small?: boolean }>()
 const { t, locale } = useI18n()
 const type = computed(() => kind(props.item))
+const usePanzoom = computed(() => !props.small && type.value === 'image' && !/\.svg$/i.test(props.item.name))
 const visible = ref(!props.small),
   ready = ref(false),
   failed = ref(false),
@@ -24,7 +25,7 @@ async function imageLoaded(event: Event) {
   const image = event.currentTarget as HTMLImageElement
   try {
     await image.decode()
-    if (!props.small) {
+    if (usePanzoom.value) {
       const { initImage } = await import('./lightbox')
       if (abort.signal.aborted || !image.parentElement) return
       panzoom = initImage(image.parentElement, locale.value)
@@ -115,7 +116,7 @@ onBeforeUnmount(() => {
     :class="[small ? 'thumb' : 'viewer', { ready, loading: !ready && !failed && (previewable || (!small && type === 'audio')) }]"
   >
     <template v-if="visible && !failed">
-      <div v-if="type === 'image' && !small" class="image-viewer">
+      <div v-if="usePanzoom" class="image-viewer">
         <img class="f-panzoom__content" :src="src" :alt="item.name" @load="imageLoaded" @error="failed = true" />
       </div>
       <img
@@ -123,7 +124,7 @@ onBeforeUnmount(() => {
         :src="src"
         :alt="item.name"
         draggable="false"
-        loading="lazy"
+        :loading="small ? 'lazy' : 'eager'"
         decoding="async"
         @load="imageLoaded"
         @error="failed = true"

@@ -267,7 +267,24 @@ const { pressed, moving, target, external, start, end, over, drop, dropPath } = 
   notify,
 )
 function keyboard(e: KeyboardEvent) {
-  if (dialog.value || preview.value || show.value) return
+  if (dialog.value || show.value) return
+  if (preview.value) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    const current = preview.value
+    if (['audio', 'video'].includes(kind(current))) return
+    const step = e.key === 'ArrowLeft' ? -1 : 1
+    const index = files.value.findIndex((item) => item.name === current.name)
+    if (index < 0) return
+    e.preventDefault()
+    for (let i = index + step; i >= 0 && i < files.value.length; i += step) {
+      const item = files.value[i]
+      if (['folder', 'audio', 'video'].includes(kind(item))) continue
+      preview.value = item
+      break
+    }
+    return
+  }
   if (e.key === 'Escape') {
     if (context.value) context.value = undefined
     else if (top.value?.escape()) return

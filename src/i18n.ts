@@ -56,6 +56,8 @@ const strings: Record<string, [string, string, string]> = {
   choose: ['请选择目标目录', '請選擇目標資料夾', 'Choose a destination'],
   cancel: ['取消', '取消', 'Cancel'],
   confirm: ['确定', '確定', 'Confirm'],
+  expandPreview: ['全屏显示', '全螢幕顯示', 'Expand preview'],
+  shrinkPreview: ['缩小显示', '縮小顯示', 'Restore preview'],
   close: ['关闭', '關閉', 'Close'],
   deletePrompt: [
     '将永久删除选中的 {n} 项。此操作无法撤销。',
