@@ -36,7 +36,10 @@ export function useSelection(items: ComputedRef<FileItem[]>) {
     box.value = undefined
   }
   function begin(e: MouseEvent) {
-    if (e.button !== 0 || (e.target as Element).closest('.entry,button,input,.columns')) return
+    if (e.button !== 0 || e.defaultPrevented) return
+    if ((e.target as Element).closest('.entry, button, input, label, select, textarea, a, .pop, .context')) return
+    const page = e.currentTarget as HTMLElement
+    const header = page.querySelector('.page-header')
     if (!e.ctrlKey && !e.metaKey) clear()
     const initial = new Set(selected.value)
     move = (event) => {
@@ -50,9 +53,15 @@ export function useSelection(items: ComputedRef<FileItem[]>) {
         height: bottom - top + 'px',
       }
       const next = new Set(initial)
-      document.querySelectorAll<HTMLElement>('.entry').forEach((el) => {
+      // Files scrolled behind the sticky header are outside the visible selection.
+      const visibleTop = Math.max(top, header?.getBoundingClientRect().bottom ?? top)
+      if (bottom <= visibleTop) {
+        selected.value = next
+        return
+      }
+      page.querySelectorAll<HTMLElement>('.entry').forEach((el) => {
         const r = el.getBoundingClientRect()
-        if (r.left < right && r.right > left && r.top < bottom && r.bottom > top) next.add(el.dataset.name!)
+        if (r.left < right && r.right > left && r.top < bottom && r.bottom > visibleTop) next.add(el.dataset.name!)
       })
       selected.value = next
     }

@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
     @dragend="end"
   >
     <main @contextmenu.self.prevent="menu($event)">
-      <div class="page-scroll browser" ref="area">
+      <div class="page-scroll browser" ref="area" @mousedown="begin">
         <div class="page-header">
           <TopBar
             ref="top"
@@ -426,7 +426,7 @@ onBeforeUnmount(() => {
             </div>
           </section>
         </div>
-        <section class="file-body" @mousedown="begin" @contextmenu.prevent="menu($event)">
+        <section class="file-body" @contextmenu.prevent="menu($event)">
           <div v-if="error" class="state">
             <HardDrive />
             {{ t(error) }}
