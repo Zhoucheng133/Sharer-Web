@@ -50,8 +50,8 @@ function send(job: Job) {
   const form = new FormData()
   const folder = !job.file || job.name.includes('/')
   if (job.file) {
-    form.append('files', job.file)
     if (folder) form.append('paths', job.name)
+    form.append('files', job.file)
   } else form.append('directories', job.name)
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
