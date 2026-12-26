@@ -604,7 +604,11 @@ onBeforeUnmount(() => {
           <div class="job" v-for="job in jobs" :key="job.id">
             <span :title="job.name">{{ job.name }}</span>
             <small :class="{ error: !job.cancel && job.status !== 'done' }">
-              {{ job.status === 'upload' ? job.progress + '%' : t(job.status) }}
+              <template v-if="job.status === 'upload'">
+                <template v-if="job.bytesPerSecond !== undefined">{{ size(job.bytesPerSecond) }}/s · </template>
+                {{ job.progress }}%
+              </template>
+              <template v-else>{{ t(job.status) }}</template>
             </small>
             <button class="icon" v-if="job.cancel" @click="job.cancel()" :aria-label="t('cancel')">
               <X />

@@ -2,7 +2,14 @@ import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { fail, identity, message } from '../api'
 
 type Source = { file?: File; name: string }
-type Job = Source & { id: number; path: string; progress: number; status: string; cancel?: () => void }
+type Job = Source & {
+  id: number
+  path: string
+  progress: number
+  bytesPerSecond?: number
+  status: string
+  cancel?: () => void
+}
 
 export function picked(files: FileList): Source[] {
   return Array.from(files, (file) => ({ file, name: file.webkitRelativePath || file.name }))
@@ -53,7 +60,9 @@ function send(job: Job) {
       '/api/' + (folder ? 'uploadFolder' : 'upload') + '?' + new URLSearchParams({ path: job.path }),
     )
     xhr.setRequestHeader('X-Sharer-User', identity())
+    let loaded = 0
     xhr.upload.onprogress = (e) => {
+      loaded = e.loaded
       if (e.lengthComputable) job.progress = Math.min(99, Math.round((100 * e.loaded) / e.total))
     }
     xhr.onload = () => (xhr.status === 200 ? resolve() : reject(fail(xhr.status)))
@@ -61,6 +70,20 @@ function send(job: Job) {
     xhr.onabort = () => reject(new DOMException('Canceled', 'AbortError'))
     job.cancel = () => xhr.abort()
     xhr.send(form)
+    if (job.file) {
+      let lastTime = performance.now()
+      let lastLoaded = 0
+      const timer = window.setInterval(() => {
+        const now = performance.now()
+        job.bytesPerSecond = Math.round(((loaded - lastLoaded) * 1000) / (now - lastTime))
+        lastTime = now
+        lastLoaded = loaded
+      }, 1000)
+      xhr.upload.onloadend = () => {
+        window.clearInterval(timer)
+        job.bytesPerSecond = undefined
+      }
+    }
   })
 }
 export function useUploads(refresh: () => void) {
