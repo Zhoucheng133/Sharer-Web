@@ -3,6 +3,9 @@
   "private": true,
   "version": "2.0.0",
   "type": "module",
+  "patchedDependencies": {
+    "@fancyapps/ui@6.1.15": "patches/@fancyapps+ui+6.1.15.patch"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
@@ -10,6 +13,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@fancyapps/ui": "6.1.15",
     "@lucide/vue": "1.96.0",
     "@videojs/html": "10.10.0",
     "pdfjs-dist": "6.5.438",

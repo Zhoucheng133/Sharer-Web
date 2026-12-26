@@ -5,6 +5,7 @@
     "": {
       "name": "sharer-web",
       "dependencies": {
+        "@fancyapps/ui": "6.1.15",
         "@lucide/vue": "1.96.0",
         "@videojs/html": "10.10.0",
         "pdfjs-dist": "6.5.438",
@@ -19,6 +20,9 @@
         "vue-tsc": "^2.2.0",
       },
     },
+  },
+  "patchedDependencies": {
+    "@fancyapps/ui@6.1.15": "patches/@fancyapps+ui+6.1.15.patch",
   },
   "packages": {
     "@babel/helper-string-parser": ["@babel/helper-string-parser@7.25.9", "https://registry.npmmirror.com/@babel/helper-string-parser/-/helper-string-parser-7.25.9.tgz", {}, "sha512-4A/SCr/2KLd5jrtOMFzaKjVtAei3+2r/NChoBNoZ3EyP/+GlhoaEGoWOZUmFmoITP7zOJyHIMm+DYRd8o3PvHA=="],
@@ -78,6 +82,8 @@
     "@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.24.2", "https://registry.npmmirror.com/@esbuild/win32-ia32/-/win32-ia32-0.24.2.tgz", { "os": "win32", "cpu": "ia32" }, "sha512-q+iGUwfs8tncmFC9pcnD5IvRHAzmbwQ3GPS5/ceCyHdjXubwQWI12MKWSNSMYLJMq23/IUCvJMS76PDqXe1fxA=="],
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.24.2", "https://registry.npmmirror.com/@esbuild/win32-x64/-/win32-x64-0.24.2.tgz", { "os": "win32", "cpu": "x64" }, "sha512-7VTgWzgMGvup6aSqDPLiW5zHaxYJGTO4OokMjIlrCtf+VpEL+cXKtCvg723iguPYI5oaUNdS+/V7OU2gvXVWEg=="],
+
+    "@fancyapps/ui": ["@fancyapps/ui@6.1.15", "https://registry.npmmirror.com/@fancyapps/ui/-/ui-6.1.15.tgz", {}, "sha512-J1w/ZLhkXzMSHZ7Bg1iX7GFA/YkH/Ka+r2HIX4pchwu6PNalfyzzgxghhP92CWlbH4ssV8qYPJ/KQcdRW5TVVw=="],
 
     "@intlify/core-base": ["@intlify/core-base@11.2.2", "https://registry.npmmirror.com/@intlify/core-base/-/core-base-11.2.2.tgz", { "dependencies": { "@intlify/message-compiler": "11.2.2", "@intlify/shared": "11.2.2" } }, "sha512-0mCTBOLKIqFUP3BzwuFW23hYEl9g/wby6uY//AC5hTgQfTsM2srCYF2/hYGp+a5DZ/HIFIgKkLJMzXTt30r0JQ=="],
 

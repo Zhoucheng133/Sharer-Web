@@ -7,7 +7,7 @@ import FileIcon from './FileIcon.vue'
 import PdfPage from './PdfPage.vue'
 const Media = defineAsyncComponent(() => import('./Media.vue'))
 const props = defineProps<{ item: FileItem; path: string; small?: boolean }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const type = computed(() => kind(props.item))
 const visible = ref(!props.small),
   ready = ref(false),
@@ -19,10 +19,16 @@ const src = computed(() => fileURL(props.small && type.value === 'image' ? 'prev
 function done() {
   ready.value = true
 }
+let panzoom: ReturnType<typeof import('./lightbox').initImage>
 async function imageLoaded(event: Event) {
   const image = event.currentTarget as HTMLImageElement
   try {
     await image.decode()
+    if (!props.small) {
+      const { initImage } = await import('./lightbox')
+      if (abort.signal.aborted || !image.parentElement) return
+      panzoom = initImage(image.parentElement, locale.value)
+    }
     done()
   } catch {
     failed.value = true
@@ -97,6 +103,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   observer?.disconnect()
   abort.abort()
+  panzoom?.destroy()
 })
 </script>
 <template>
@@ -108,12 +115,15 @@ onBeforeUnmount(() => {
     :class="[small ? 'thumb' : 'viewer', { ready, loading: !ready && !failed && (previewable || (!small && type === 'audio')) }]"
   >
     <template v-if="visible && !failed">
+      <div v-if="type === 'image' && !small" class="image-viewer">
+        <img class="f-panzoom__content" :src="src" :alt="item.name" @load="imageLoaded" @error="failed = true" />
+      </div>
       <img
-        v-if="type === 'image'"
+        v-else-if="type === 'image'"
         :src="src"
         :alt="item.name"
         draggable="false"
-        :loading="small ? 'lazy' : 'eager'"
+        loading="lazy"
         decoding="async"
         @load="imageLoaded"
         @error="failed = true"
