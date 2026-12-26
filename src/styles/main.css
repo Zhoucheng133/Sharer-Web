@@ -521,6 +521,7 @@ kbd {
   }
 }
 
-.media-skin, .video-skin{
+.media-skin, .video-skin {
   --media-video-border-radius: 0 !important;
+  outline: none !important;
 }

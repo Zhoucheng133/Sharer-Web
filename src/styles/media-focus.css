@@ -23,3 +23,9 @@
     background-color: var(--media-primary) !important;
   }
 }
+
+/* Keep the video frame clear when the context menu returns focus. */
+:host(.preview-video) .media-container {
+  --media-frame-border: transparent;
+  outline: none;
+}
