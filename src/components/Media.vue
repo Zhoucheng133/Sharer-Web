@@ -23,6 +23,13 @@ const vSkinStyle = {
       style.textContent = css
       skin.shadowRoot?.append(style)
     }
+    const container = skin.shadowRoot?.querySelector<HTMLElement>('media-container')
+    container?.addEventListener('pointerup', (event) => {
+      if (event.button !== 0) return
+      if (!(event.target instanceof Element)) return
+      if (!event.target.closest('media-time-slider, media-time')) return
+      container.focus({ preventScroll: true })
+    }, { capture: true })
   },
 }
 </script>
