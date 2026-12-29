@@ -267,7 +267,7 @@ const { pressed, moving, target, external, start, end, over, drop, dropPath } = 
   notify,
 )
 function keyboard(e: KeyboardEvent) {
-  if (dialog.value || show.value) return
+  if (dialog.value) return
   if (preview.value) {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
@@ -330,9 +330,43 @@ onBeforeUnmount(() => {
             :session="session"
             :running="pending.length > 0"
             @home="load([])"
-            @uploads="show = true"
+            v-model:uploads="show"
             @logout="$emit('logout')"
-          />
+          >
+            <template #uploads>
+              <section class="jobs">
+                <div v-if="!jobs.length" class="state">
+                  <CloudUpload />
+                  {{ t('noUploads') }}
+                </div>
+                <div class="job" v-for="job in jobs" :key="job.id">
+                  <span :title="job.name">{{ job.name }}</span>
+                  <small :class="{ error: !job.cancel && job.status !== 'done' }">
+                    <template v-if="job.status === 'upload'">
+                      <template v-if="job.bytesPerSecond !== undefined">{{ size(job.bytesPerSecond) }}/s · </template>
+                      {{ job.progress }}%
+                    </template>
+                    <template v-else>{{ t(job.status) }}</template>
+                  </small>
+                  <button class="icon" v-if="job.cancel" @click="job.cancel()" :aria-label="t('cancel')">
+                    <X />
+                  </button>
+                  <Check v-else-if="job.status === 'done'" />
+                  <div
+                    v-if="job.status === 'upload'"
+                    class="upload-progress"
+                    role="progressbar"
+                    :aria-label="job.name"
+                    :aria-valuenow="job.progress"
+                    :style="{ '--progress': job.progress + '%' }"
+                  ></div>
+                </div>
+              </section>
+              <footer v-if="jobs.length">
+                <button class="btn" @click="jobs = pending.slice()">{{ t('clearDone') }}</button>
+              </footer>
+            </template>
+          </TopBar>
           <section class="content" @contextmenu.prevent="menu($event)">
             <div class="title-row">
               <Choice
@@ -609,41 +643,6 @@ onBeforeUnmount(() => {
             </button>
           </footer>
         </form>
-      </Popup>
-    </Transition>
-    <Transition name="overlay">
-      <Popup v-if="show" :title="t('uploads')" @close="show = false">
-        <section class="jobs">
-          <div v-if="!jobs.length" class="state">
-            <CloudUpload />
-            {{ t('noUploads') }}
-          </div>
-          <div class="job" v-for="job in jobs" :key="job.id">
-            <span :title="job.name">{{ job.name }}</span>
-            <small :class="{ error: !job.cancel && job.status !== 'done' }">
-              <template v-if="job.status === 'upload'">
-                <template v-if="job.bytesPerSecond !== undefined">{{ size(job.bytesPerSecond) }}/s · </template>
-                {{ job.progress }}%
-              </template>
-              <template v-else>{{ t(job.status) }}</template>
-            </small>
-            <button class="icon" v-if="job.cancel" @click="job.cancel()" :aria-label="t('cancel')">
-              <X />
-            </button>
-            <Check v-else-if="job.status === 'done'" />
-            <div
-              v-if="job.status === 'upload'"
-              class="upload-progress"
-              role="progressbar"
-              :aria-label="job.name"
-              :aria-valuenow="job.progress"
-              :style="{ '--progress': job.progress + '%' }"
-            ></div>
-          </div>
-        </section>
-        <footer v-if="jobs.length">
-          <button class="btn" @click="jobs = pending.slice()">{{ t('clearDone') }}</button>
-        </footer>
       </Popup>
     </Transition>
   </div>

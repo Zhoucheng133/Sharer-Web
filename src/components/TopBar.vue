@@ -1,12 +1,41 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Search, CloudUpload, Settings2, UserRound, ChevronDown, LogOut } from '@lucide/vue'
+import { Search, X, CloudUpload, Settings2, UserRound, ChevronDown, LogOut } from '@lucide/vue'
 import type { Session } from '../api'
 
 import Preferences from './Preferences.vue'
 defineProps<{ session: Session; running: boolean }>()
-defineEmits<{ home: []; uploads: []; logout: [] }>()
+defineEmits<{ home: []; logout: [] }>()
+const uploads = defineModel<boolean>('uploads', { required: true })
+const trigger = ref<HTMLButtonElement>()
+const panel = ref<HTMLElement>()
+const uploadContent = ref<HTMLElement>()
+function positionUploads() {
+  if (!trigger.value || !panel.value) return
+  const rect = trigger.value.getBoundingClientRect()
+  const center = rect.left + rect.width / 2
+  const width = panel.value.offsetWidth
+  const left = Math.max(12, Math.min(center - width / 2, document.documentElement.clientWidth - width - 12))
+  panel.value.style.left = (left - rect.left) + 'px'
+  panel.value.style.setProperty('--arrow', (center - left) + 'px')
+}
+watch(uploads, (open, _, cleanup) => {
+  if (!open) return
+  settings.value = userMenu.value = false
+  positionUploads()
+  const content = uploadContent.value
+  const container = content?.parentElement
+  if (content && container) {
+    const observer = new ResizeObserver(() => {
+      container.style.height = content.offsetHeight + 'px'
+    })
+    observer.observe(content, { box: 'border-box' })
+    cleanup(() => observer.disconnect())
+  }
+  window.addEventListener('resize', positionUploads)
+  cleanup(() => window.removeEventListener('resize', positionUploads))
+}, { flush: 'post' })
 const query = defineModel<string>({ required: true })
 const { t } = useI18n()
 const settings = ref(false),
@@ -14,11 +43,17 @@ const settings = ref(false),
   search = ref<HTMLInputElement>()
 function outside(e: Event) {
   const el = e.target as Element
+  if (!el.closest('.transfers')) uploads.value = false
   if (!el.closest('.settings')) settings.value = false
   if (!el.closest('.account')) userMenu.value = false
 }
 
 function escape() {
+  if (uploads.value) {
+    uploads.value = false
+    trigger.value?.focus()
+    return true
+  }
   if (!settings.value && !userMenu.value) return false
   settings.value = userMenu.value = false
   return true
@@ -45,16 +80,32 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', outside))
       <kbd v-if="!query">/</kbd>
     </label>
     <div class="spacer"></div>
-    <button
-      v-if="!session.readOnly"
-      class="icon transfer"
-      :class="{ running }"
-      :title="t('uploads')"
-      :aria-label="t('uploads')"
-      @click="$emit('uploads')"
-    >
-      <CloudUpload />
-    </button>
+    <div v-if="!session.readOnly" class="transfers" @mousedown.stop>
+      <button
+        ref="trigger"
+        class="icon transfer"
+        :class="{ running, on: uploads }"
+        :title="t('uploads')"
+        :aria-label="t('uploads')"
+        :aria-expanded="uploads"
+        @click="uploads = !uploads"
+      >
+        <CloudUpload />
+      </button>
+      <Transition name="overlay">
+        <section v-if="uploads" ref="panel" class="surface upload-panel" :aria-label="t('uploads')">
+          <div class="upload-viewport">
+            <div ref="uploadContent" class="upload-content">
+              <header>
+                <strong>{{ t('uploads') }}</strong>
+                <button class="icon" :aria-label="t('close')" @click="escape"><X /></button>
+              </header>
+              <slot name="uploads" />
+            </div>
+          </div>
+        </section>
+      </Transition>
+    </div>
     <div class="settings">
       <button
         class="icon"

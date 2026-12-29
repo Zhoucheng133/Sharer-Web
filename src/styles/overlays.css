@@ -7,6 +7,7 @@ dialog {
   padding: 6px;
   animation: enter 0.14s ease-out;
 }
+.transfers,
 .settings,
 .account {
   position: relative;
@@ -206,7 +207,59 @@ dialog p.error {
 dialog p.error {
   margin-top: 10px;
 }
+.upload-panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  z-index: 6;
+  width: min(380px, 100vw - 24px);
+  --panel-limit: calc(100dvh - 96px);
+  max-height: var(--panel-limit);
+  border: 1px solid var(--line);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .upload-viewport {
+    transition: height 220ms ease-out;
+  }
+}
+.upload-viewport {
+  max-height: calc(var(--panel-limit) - 2px);
+  overflow: clip;
+}
+.upload-content {
+  max-height: inherit;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 16px;
+}
+.upload-panel::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: var(--arrow);
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+.upload-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+.upload-panel footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+}
 .jobs {
+  margin-inline-end: -14px;
+  padding-inline-end: 14px;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
   overflow: auto;
   max-height: 50dvh;
 }
