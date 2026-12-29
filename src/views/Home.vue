@@ -24,7 +24,9 @@ import {
   List,
   Pencil,
   RefreshCw,
+  Save,
   Trash2,
+  Undo2,
   X,
 } from '@lucide/vue'
 import { type Session, can, download, request, message } from '../api'
@@ -86,6 +88,10 @@ const filePicker = ref<HTMLInputElement>(),
   area = ref<HTMLElement>(),
   uploadBtn = ref<HTMLButtonElement>()
 const preview = ref<FileItem>()
+const viewer = ref<InstanceType<typeof Preview>>()
+function closePreview() {
+  if (!viewer.value?.editing || viewer.value.cancel()) preview.value = undefined
+}
 const dialog = ref<'mkdir' | 'rename' | 'delete'>(),
   input = ref(''),
   busy = ref(false),
@@ -269,6 +275,7 @@ const { pressed, moving, target, external, start, end, over, drop, dropPath } = 
 function keyboard(e: KeyboardEvent) {
   if (dialog.value) return
   if (preview.value) {
+    if (viewer.value?.editing) return
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     const current = preview.value
@@ -607,13 +614,24 @@ onBeforeUnmount(() => {
     </Transition>
 
     <Transition name="overlay">
-      <Popup v-if="preview" :title="preview.name" wide @close="preview = undefined">
+      <Popup v-if="preview" :title="preview.name" wide @close="closePreview">
         <template #actions>
-          <button class="icon" :aria-label="t('download')" @click="download(path, [preview.name])">
+          <template v-if="viewer?.editing">
+            <button class="icon" :disabled="viewer.saving || !viewer.dirty" :title="t('save')" :aria-label="t('save')" @click="viewer.save()">
+              <Save />
+            </button>
+            <button class="icon" :disabled="viewer.saving" :title="t('cancel')" :aria-label="t('cancel')" @click="viewer.cancel()">
+              <Undo2 />
+            </button>
+          </template>
+          <button v-else-if="viewer?.editable && !session.readOnly" class="icon" :title="t('edit')" :aria-label="t('edit')" @click="viewer.edit()">
+            <Pencil />
+          </button>
+          <button v-if="!viewer?.editing" class="icon" :aria-label="t('download')" @click="download(path, [preview.name])">
             <Download />
           </button>
         </template>
-        <Preview :key="join([...parts, preview.name])" :item="preview" :path="join([...parts, preview.name])" />
+        <Preview ref="viewer" @saved="load()" :key="join([...parts, preview.name])" :item="preview" :path="join([...parts, preview.name])" />
       </Popup>
     </Transition>
     <Transition name="overlay">

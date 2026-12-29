@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useTextEditor, textLimit } from '../hooks/textEditor'
 import { fileURL } from '../api'
 import { kind, type FileItem } from '../files'
 import FileIcon from './FileIcon.vue'
@@ -13,9 +14,9 @@ const usePanzoom = computed(() => !props.small && type.value === 'image' && !/\.
 const visible = ref(!props.small),
   ready = ref(false),
   failed = ref(false),
-  content = ref(''),
   duration = ref('')
-const previewable = computed(() => ['image', 'video', 'pdf', 'text', 'code'].includes(type.value))
+const probeText = computed(() => !props.small && type.value === 'other' && props.item.size <= textLimit)
+const previewable = computed(() => probeText.value || ['image', 'video', 'pdf', 'text', 'code'].includes(type.value))
 const src = computed(() => fileURL(props.small && type.value === 'image' ? 'preview' : 'raw', props.path))
 function done() {
   ready.value = true
@@ -58,22 +59,32 @@ function togglePlayback(event: KeyboardEvent) {
 }
 const abort = new AbortController()
 let observer: IntersectionObserver | undefined
-const limit = props.small ? 1024 : 1024 * 1024
+const limit = props.small ? 1024 : textLimit
+const emit = defineEmits<{ saved: [] }>()
+const { content, draft, editor, editing, editable, saving, dirty, error, decode, edit, cancel, save } =
+  useTextEditor(() => emit('saved'))
+const truncated = ref(false)
+defineExpose({ editable, editing, saving, dirty, edit, cancel, save: () => save(props.path) })
 async function load() {
   visible.value = true
-  if (!props.item.isDir && !props.item.size) {
+  const isText = probeText.value || type.value === 'text' || type.value === 'code'
+  if (!props.item.isDir && !props.item.size && (!isText || props.small)) {
     failed.value = true
     return
   }
-  if ((type.value === 'text' || type.value === 'code') && props.item.size) {
+  if (isText) {
     try {
       const res = await fetch(src.value, {
         signal: abort.signal,
-        headers: { Range: 'bytes=0-' + (limit - 1) },
+        headers: props.item.size ? { Range: 'bytes=0-' + limit } : undefined,
       })
       if (!res.ok) throw new Error()
-      content.value = await res.text()
-      done()
+      const bytes = await res.arrayBuffer()
+      const total = res.status === 206 ? Number(res.headers.get('Content-Range')?.split('/')[1]) : bytes.byteLength
+      truncated.value = bytes.byteLength > limit || total !== bytes.byteLength
+      const valid = decode(truncated.value ? bytes.slice(0, limit) : bytes, !props.small && !truncated.value)
+      if (probeText.value && !valid) failed.value = true
+      else done()
     } catch {
       failed.value = true
     }
@@ -147,10 +158,23 @@ onBeforeUnmount(() => {
         </template>
         <Media v-else @ready="done" @error="failed = true" :src="src" :audio="type === 'audio'" />
       </template>
-      <pre
-        v-else-if="
-          type === 'text' || type === 'code'
-        ">{{content}}<small v-if="!small&&item.size>limit">{{t('truncated')}}</small></pre>
+      <template v-else-if="probeText || type === 'text' || type === 'code'">
+        <template v-if="editing">
+          <textarea
+            ref="editor"
+            v-model="draft"
+            :aria-label="item.name"
+            :readonly="saving"
+            spellcheck="false"
+            autocapitalize="off"
+            autocorrect="off"
+            @keydown.ctrl.s.prevent="save(path)"
+            @keydown.meta.s.prevent="save(path)"
+          />
+          <p v-if="error" class="error" role="alert">{{ error }}</p>
+        </template>
+        <pre v-else>{{ content }}<small v-if="!small && truncated">{{ t('truncated') }}</small></pre>
+      </template>
       <template v-else>
         <FileIcon :type="type" />
         <span v-if="!small">{{ t('noPreview') }}</span>

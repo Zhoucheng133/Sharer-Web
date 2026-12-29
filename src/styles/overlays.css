@@ -399,6 +399,15 @@ dialog.wide.expanded {
   width: 97px;
   font-size: 97px;
 }
+.viewer textarea {
+  resize: none;
+  min-height: 0;
+  border: none;
+  background: var(--bg);
+  color: inherit;
+  tab-size: 4;
+}
+.viewer textarea,
 .viewer pre {
   margin: 0;
   padding: 22px;
